@@ -129,6 +129,8 @@ const ESTREMI={siccita:['x-siccita1','x-siccita','x-incendio'],temporale:['x-tem
 /* per ogni guaio: perché è un pericolo e come si evita (le frasi x-p-… e x-e-…) */
 const SPIEGA=Object.fromEntries(['siccita','incendio','temporale','alluvione','fiume','frana','valanga','asfalto','pozzo','salata'].map(k=>['x-'+k,['x-p-'+k,'x-e-'+k]]));
 let pompata=false; /* l'acqua in più nel paese viene dal pozzo? */
+/* pozzo vuoto: il mare entra solo se il bambino ha davvero tirato su acqua (mai prima) */
+const pozzoVuoto=()=>pompata&&pozzate++?'acqua-salata':'pozzo-secco';
 const DISASTRO={cielo:'siccita',campo:'alluvione',casa:'alluvione',sotto:'alluvione',bosco:'frana',neve:'valanga'};
 /* che cosa fa un tocco: niente si annulla, l'acqua va dove va davvero */
 function mossa(m){const s={...S};let d=dove,sb=sabbia,g=giornoDi(liv)+1,ev='';
@@ -201,7 +203,7 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  const m=b.dataset.m;if(m==='indietro'&&dove===0||m==='avanti'&&dove===3&&giornoDi(liv)!==1){dici('e7');return}
  const mio=giro,prima=gradini(),r=mossa(m);
  const fermo=!Object.keys(S).some(k=>S[k]!==r.s[k]);
- if(m==='pozzo'&&fermo&&!S.sotto){const id=pozzate++?'acqua-salata':'pozzo-secco';succede(id);ridisegna();suonoEstremo(id);protesta(id,2);return}
+ if(m==='pozzo'&&fermo&&!S.sotto){const id=pozzoVuoto();succede(id);ridisegna();suonoEstremo(id);protesta(id,2);return}
  if(['freddo','sciogli'].includes(m)&&fermo){dici(m==='freddo'?'e5':'e6');return}
  if(r.s.casa>S.casa)pompata=m==='pozzo';SUONI[m]();if(m.startsWith('sole'))mondo.sole();
  const pio=m==='freddo'||m==='avanti'&&r.s.campo>S.campo||m==='sciogli';S=r.s;dove=r.d;sabbia=r.sb;
