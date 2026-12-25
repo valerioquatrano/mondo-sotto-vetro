@@ -71,6 +71,16 @@ const FRASI={
  'x-asfalto':'La strada è un fiume! Metti sabbia!','x-pozzo':'Il pozzo è vuoto! Abbiamo sete!','x-salata':'L\'acqua del pozzo è salata!',
  'x-incendio':'Il bosco brucia! Non piove più!','x-ricade':'Tutto il vapore ricade come pioggia.',
  'x-ricarica':'Metti la sabbia e fai piovere.',
+ 'x-p-siccita':'Senza pioggia le piante muoiono di sete.','x-e-siccita':'Se non piove, non buttare acqua.',
+ 'x-p-incendio':'Il fuoco distrugge il bosco e le case.','x-e-incendio':'Nel bosco non accendere mai fuochi.',
+ 'x-p-temporale':'I fulmini sono molto pericolosi.','x-e-temporale':'Senti il tuono? Resta in casa.',
+ 'x-p-alluvione':'L\'acqua entra in casa e rovina tutto.','x-e-alluvione':'Vai in alto, lontano dall\'acqua.',
+ 'x-p-fiume':'L\'acqua forte può portare via auto.','x-e-fiume':'Stai lontano dal fiume troppo pieno.',
+ 'x-p-frana':'Il fango può coprire strade e case.','x-e-frana':'Se piove forte, stai lontano dal monte.',
+ 'x-p-valanga':'La valanga può coprire strade e case.','x-e-valanga':'Con la neve alta, non salire in montagna.',
+ 'x-p-asfalto':'La strada dura non beve: si allaga.','x-e-asfalto':'Lascia terra e sabbia: bevono la pioggia.',
+ 'x-p-pozzo':'Senza acqua non puoi bere né lavarti.','x-e-pozzo':'Tira su poca acqua, senza buttarla.',
+ 'x-p-salata':'L\'acqua salata non si può bere.','x-e-salata':'Tira poca acqua: il mare non entra.',
  'x-clessidra':'Premi la clessidra.','x-passa':'Il tempo passa: la natura si riprende.',
  l1a:'Con la lente vedi le particelle dell\'acqua.',l1b:'Il sole le fa correre e scappare via.',l1c:'Sono diventate vapore, che non si vede.',
  l2a:'In alto fa freddo. Il vapore si stringe.',l2b:'Nascono goccioline: ecco la nuvola.',l2c:'Contro la montagna la nuvola sale e piove.',
@@ -90,7 +100,8 @@ const festa=()=>[523,659,784,1047].forEach((f,i)=>nota(f,.3,.12,i*.09));
 function suonaMusica(){if(!musica){musica=new Audio('suoni/musica.mp3');musica.loop=true;musica.volume=.045}if(!mare){mare=new Audio('suoni/sfx_mare.mp3');mare.loop=true;mare.volume=.03;rogo=new Audio('suoni/sfx_fuoco.mp3');rogo.loop=true;rogo.volume=.07}}
 const piano=k=>{musica&&(musica.volume=.045*k);mare&&(mare.volume=.03*k);rogo&&(rogo.volume=.07*k)};
 function sottofondo(si){for(const a of[musica,mare,rogo])a&&(si&&!muto&&(a!==rogo||arde)?a.play().catch(()=>{}):a.pause())}
-function dici(id,tipo){F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}zittaBuffo();
+let molla=()=>{},racconto=0,racconti=0; /* racconto: quello che si sta dicendo su un guaio */
+function dici(id,tipo){molla();F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}zittaBuffo();
  if(muto)return attesa(1600);
  return new Promise(ok=>{const a=new Audio('voci/acq-'+id+'.mp3');voce=a;piano(.15);a.onpause=()=>piano(1);a.onended=()=>{piano(1);ok()};a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
 /* la casetta per tornare alla griglia la mette ej.js */
@@ -115,6 +126,8 @@ const strumentiDi=()=>{const g=giornoDi(liv)+1,l=livello(),a=[...DAY[g]];if(l.fo
 /* ---- estremi: solo effetti veri, uno per riga della skill ciclo-acqua (references/scenari.md) ---- */
 const ESTREMI={siccita:['x-siccita1','x-siccita','x-incendio'],temporale:['x-temporale'],alluvione:['x-alluvione1','x-alluvione'],'fiume-esce':['x-fiume1','x-fiume'],
  frana:['x-frana1','x-frana'],valanga:['x-valanga1','x-valanga'],asfalto:['x-asfalto'],'pozzo-secco':['x-pozzo'],'acqua-salata':['x-salata']};
+/* per ogni guaio: perché è un pericolo e come si evita (le frasi x-p-… e x-e-…) */
+const SPIEGA=Object.fromEntries(['siccita','incendio','temporale','alluvione','fiume','frana','valanga','asfalto','pozzo','salata'].map(k=>['x-'+k,['x-p-'+k,'x-e-'+k]]));
 let pompata=false; /* l'acqua in più nel paese viene dal pozzo? */
 const DISASTRO={cielo:'siccita',campo:'alluvione',casa:'alluvione',sotto:'alluvione',bosco:'frana',neve:'valanga'};
 /* che cosa fa un tocco: niente si annulla, l'acqua va dove va davvero */
@@ -155,19 +168,29 @@ const SABBIA=['Sabbia','<path d="M6 52Q32 6 58 52Z" fill="#E9C66B" stroke="#2C2C
 const TAPPA=[['mare','Mare','#1E6BFF'],['cielo','Cielo','#3f9bd8'],['neve','Neve','#7c88ab'],['campo','Campo','#2e8b46'],['bosco','Bosco','#1f5f30'],['sotto','Sotto','#8B5A30'],['casa','Paese','#c0562f']];
 function quanti(){const g=giornoDi(Math.min(liv,N-1));$('avanzamento').innerHTML='Giorno '+(g+1)+'/5 '+[0,1,2,3,4].map(i=>`<i class="${g*5+i<liv?'fatto':g*5+i===liv?'ora':''}"></i>`).join('')}
 function barra(){return `<div id="gocce">100 gocce<div id="bar">${TAPPA.filter(([k])=>S[k]).map(([k,n,c])=>`<div title="${n}" style="width:${S[k]}%;min-width:30px;background:${c}">${S[k]}</div>`).join('')}</div></div>`}
-function comandi(){const s=strumentiDi();$('basso').innerHTML=s.map(m=>{const [n,p]=m==='terreno'?(sabbia?ICO.terreno:SABBIA):ICO[m];return `<button class="btn" data-m="${m}"><svg viewBox="0 0 64 64">${p}</svg>${n}</button>`}).join('')+(liv?`<button class="btn" id="lentina"><svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="18" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="6"/><path d="M41 41l16 16" stroke="#2C2C2C" stroke-width="9" stroke-linecap="round"/></svg>Lente</button>`:'')+(serveClessidra()?`<button class="btn luce" id="clessidra"><svg viewBox="0 0 64 64"><path d="M16 6h32M16 58h32" stroke="#2C2C2C" stroke-width="6" stroke-linecap="round"/><path d="M20 8c0 16 12 16 12 24S20 40 20 56h24c0-16-12-16-12-24S44 24 44 8Z" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="4" stroke-linejoin="round"/><path d="M25 54q7-12 14 0ZM25 17h14l-7 9Z" fill="#E9A21E"/></svg>Clessidra</button>`:'')+barra()}
+function comandi(){const s=strumentiDi();$('basso').innerHTML=s.map(m=>{const [n,p]=m==='terreno'?(sabbia?ICO.terreno:SABBIA):ICO[m];return `<button class="btn" data-m="${m}"><svg viewBox="0 0 64 64">${p}</svg>${n}</button>`}).join('')+(liv?`<button class="btn" id="lentina"><svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="18" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="6"/><path d="M41 41l16 16" stroke="#2C2C2C" stroke-width="9" stroke-linecap="round"/></svg>Lente</button>`:'')+(serveClessidra()?`<button class="btn luce" id="clessidra"${racconto?' hidden':''}><svg viewBox="0 0 64 64"><path d="M16 6h32M16 58h32" stroke="#2C2C2C" stroke-width="6" stroke-linecap="round"/><path d="M20 8c0 16 12 16 12 24S20 40 20 56h24c0-16-12-16-12-24S44 24 44 8Z" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="4" stroke-linejoin="round"/><path d="M25 54q7-12 14 0ZM25 17h14l-7 9Z" fill="#E9A21E"/></svg>Clessidra</button>`:'')+barra()}
 function posti(){const g=livello().goal;$('posti').innerHTML=Object.entries(g).map(([k,n])=>`<div class="posto ${S[k]===n?'ok':S[k]>n?'troppo':''}" data-k="${k}" style="--col:${Math.min(n,7)}">${figura(k)}${NOMI[k]}<div>${'<b class="p"></b>'.repeat(Math.min(S[k],n))+'<b></b>'.repeat(Math.max(0,n-S[k]))+'<b class="x"></b>'.repeat(Math.min(7,Math.max(0,S[k]-n)))}</div></div>`).join('');metti()}
 function metti(){if(!mondo)return;const messi=[];for(const e of $('posti').children){let[x,y]=mondo.schermo(e.dataset.k,dove);const w=e.offsetWidth/2,h=e.offsetHeight/2;x=Math.max(w+6,Math.min(innerWidth-w-6,x));y=Math.max(150+h,Math.min(innerHeight-130-h,y));
   for(const [a,b,wa,ha] of messi)if(Math.abs(x-a)<w+wa&&Math.abs(y-b)<h+ha)x=a+wa+w+6<innerWidth*.45?a+wa+w+6:a-wa-w-6;messi.push([x,y,w,h]);e.style.left=x+'px';e.style.top=y+'px'}}
 function ridisegna(){comandi();liv===0&&$('basso').querySelector('[data-m=sole]')?.classList.add('luce');posti();mondo&&mondo.stato(S,dove,sabbia,giornoDi(liv)+1,livello(),gradini(),evento||(esondato&&gradino('campo')?'fiume-esce':null));metti();const g=livello().goal;arde=giornoDi(liv)===3&&!!g.bosco&&S.bosco<g.bosco;if(rogo)arde&&!muto?rogo.play().catch(()=>{}):rogo.pause()}
 /* ---- un tocco ---- */
 let finoEvento=null,esondato=false;
-function succede(id){clearTimeout(finoEvento);evento=id;finoEvento=setTimeout(()=>{evento=null;bloccato||ridisegna()},6000)}
-/* gli abitanti protestano, poi compare la clessidra (la voce la spiega una volta a livello) */
-async function protesta(id,grado){const frasi=ESTREMI[id],fr=frasi[Math.min(frasi.length-1,Math.max(0,grado-1))],mio=giro,t=tocchi;
- await dici(id==='temporale'?frasi[0]:fr,'no');if(id==='temporale'){if(mio!==giro||t!==tocchi||bloccato)return;await dici('x-ricade')}if(mio!==giro||t!==tocchi||bloccato)return;
- if(id==='pozzo-secco'||id==='acqua-salata'){if(mio===giro&&t===tocchi&&!bloccato)await dici('x-ricarica');return}
- if(serveClessidra()&&!detta){detta=true;await attesa(300);if(mio===giro&&t===tocchi&&!bloccato)dici('x-clessidra')}}
+function succede(id){clearTimeout(finoEvento);evento=id;finoEvento=setTimeout(()=>{evento=null;bloccato||ridisegna()},11000)}
+/* gli abitanti protestano e si spiega il guaio (cosa succede, perché è un pericolo, come si evita), poi compare la clessidra.
+   Toccare altri tasti non ferma il racconto; un'altra frase sì. */
+async function frasiIntere(ids,mio){for(const [id,tipo] of ids){const fine=dici(id,tipo).then(()=>true),rotto=new Promise(ok=>molla=()=>ok(false));
+ if(!await Promise.race([fine,rotto])||mio!==giro||bloccato)return false}return true}
+const clessidraVisibile=()=>{const c=$('clessidra');c&&(c.hidden=!!racconto)};
+async function protesta(id,grado){const frasi=ESTREMI[id],fr=id==='temporale'?frasi[0]:frasi[Math.min(frasi.length-1,Math.max(0,grado-1))],mio=giro,perche=SPIEGA[fr];
+ if(!perche&&racconto)return; /* un avviso non interrompe la spiegazione di un guaio */
+ const io=++racconti,ids=[[fr,'no']];
+ if(id==='temporale')ids.push(['x-ricade']);
+ if(perche)ids.push([perche[0],'no'],[perche[1],'si']);
+ if(id==='pozzo-secco'||id==='acqua-salata')ids.push(['x-ricarica']);
+ racconto=perche?io:0;clessidraVisibile();
+ const intero=await frasiIntere(ids,mio);
+ if(racconto===io){racconto=0;clessidraVisibile()}
+ if(intero&&io===racconti&&id!=='pozzo-secco'&&id!=='acqua-salata'&&serveClessidra()&&!detta){detta=true;await attesa(300);if(mio===giro&&io===racconti&&!bloccato)dici('x-clessidra')}}
 function suonoEstremo(id){if(id==='temporale'){ef('tuono',.6);ef('alluvione',.4)}else if(['alluvione','fiume-esce','asfalto'].includes(id))ef('alluvione',.45);else if(id==='siccita')ef('sole',.7);else if(id==='frana')ef('terreno',.8);else if(id==='valanga')ef('neve',.8);else ef('pozzo',.6)}
 async function vintoOra(mio){bloccato=true;festa();await dici('ok','si');if(mio!==giro)return;fineLivello(mio)}
 async function clessidra(){const mio=giro;bloccato=true;zittaBuffo();clearTimeout(finoEvento);evento=null;const secco=gradino('cielo')>0;
@@ -194,7 +217,7 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
-function gioca(){giro++;SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
+function gioca(){giro++;racconto=0;molla();SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
  if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase)}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
 async function tutorial(mio){bloccato=true;const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce')};
@@ -267,8 +290,8 @@ function buffo(){clearTimeout(timer);timer=setTimeout(()=>{if(!V.hidden||!SC.hid
  if(!muto){parlaBuffo=new Audio('voci/acq-d-'+n+'.mp3');parlaBuffo.play().catch(()=>{})}},30000+Math.random()*15000)}
 /* ---- comandi ---- */
 const icona=()=>$('muto').innerHTML='<svg viewBox="0 0 48 48" width="40" height="40"><path d="M6 18h9l12-10v32L15 30H6Z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3"/>'+(muto?'<path d="M32 18l12 12m0-12L32 30" stroke="#c0141c" stroke-width="5"/>':'<path d="M33 16q8 8 0 16M38 11q13 13 0 26" fill="none" stroke="#2C2C2C" stroke-width="3"/>')+'</svg>';icona();
-$('muto').onclick=()=>{muto=!muto;if(muto){voce&&voce.pause();zittaBuffo()}sottofondo(true);icona()};
-$('stop').onclick=()=>{giro++;bloccato=true;voce&&voce.pause();sottofondo(false);zittaBuffo();clearTimeout(timer);SC.hidden=true;F.textContent='';V.hidden=false;$('via').textContent='▶ Riprendi'};
+$('muto').onclick=()=>{muto=!muto;if(muto){molla();voce&&voce.pause();zittaBuffo()}sottofondo(true);icona()};
+$('stop').onclick=()=>{giro++;racconto=0;molla();bloccato=true;voce&&voce.pause();sottofondo(false);zittaBuffo();clearTimeout(timer);SC.hidden=true;F.textContent='';V.hidden=false;$('via').textContent='▶ Riprendi'};
 let serveIntro=liv===0||!localStorage.getItem('acqua-intro');
 $('via').onclick=async()=>{await pronto;ac=ac||new AudioContext();V.hidden=true;suonaMusica();sottofondo(true);
  if(serveIntro){const mio=++giro;bloccato=true;quanti();if(!await intro(mio))return;serveIntro=false;localStorage.setItem('acqua-intro','1')}gioca()};
