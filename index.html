@@ -20,7 +20,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Verdana,sans-serif;us
 #posti{position:fixed;inset:0;pointer-events:none}
 .posto{position:absolute;transform:translate(-50%,-50%);background:#fff;border:3px solid #2C2C2C;border-radius:14px;padding:5px 8px;text-align:center;font:700 15px Verdana}
 .posto div{display:grid;grid-template-columns:repeat(var(--col),14px);gap:3px;justify-content:center;margin-top:3px}
-.posto b{width:12px;height:12px;border-radius:50%;border:2px solid #0b4fb8;background:#fff}.posto b.p{background:#1E6BFF}
+.posto b{width:12px;height:12px;border-radius:50%;border:2px solid #0b4fb8;background:#fff}.posto b.p{background:#1E6BFF}.posto b.x{background:#e0433a;border-color:#8d0e14}
+#clessidra{background:#FFF2CC}
 .posto.ok{background:#d7f7cf;border-color:#1c7a1c}.posto.troppo{background:#ffd5d5;border-color:#c0141c}
 .luce{animation:luce .8s infinite alternate}
 @keyframes luce{from{box-shadow:0 0 0 0 #FFC300}to{box-shadow:0 0 22px 10px #FFC300}}
@@ -40,7 +41,6 @@ body:has(#scena:not([hidden])) :is(#basso,#posti,#avanzamento){visibility:hidden
 .fiocca{animation:fiocca 1.4s linear infinite}@keyframes fiocca{to{transform:translateY(80px)}}
 .via{animation:via 1.5s linear infinite}@keyframes via{to{transform:translateY(-330px)}}
 .parla .bocca{animation:bocca .22s infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes bocca{from{transform:scaleY(.5)}to{transform:scaleY(1.7)}}
-#croce{position:fixed;transform:translate(-50%,-50%);z-index:3;pointer-events:none}.batte{animation:batte .4s infinite alternate}@keyframes batte{to{scale:1.35}}
 #buffo{position:fixed;bottom:-4px;width:130px;height:190px;pointer-events:none;z-index:1}
 </style>
 <div id="c"></div><div id="posti"></div>
@@ -61,16 +61,23 @@ const FRASI={
  n1:'Porta la nuvola sul monte, poi premi Freddo.',n2:'Premi Sciogli: la neve bagna il campo.',n3:'Riempi il campo e la montagna.',
  f1:'Porta la nuvola sul bosco, poi premi Freddo.',f2:'Riempi i cerchi del bosco e del campo.',f3:'Riempi bosco, campo e montagna.',
  s1:'Premi Sabbia, poi Freddo sopra il campo.',s2:'Premi Pozzo: dai acqua al paese.',s3:'Riempi i cerchi sotto terra e in paese.',s4:'Riempi sotto terra e nel bosco.',s5:'Riempi paese, sotto terra e montagna.',
- ok:'Bravo! Hai fatto bene.',no:'Hai sbagliato.',
- e1:'Troppa acqua qui. Ne serve di meno.',e2:'La nuvola è troppo piena. Prima spostala.',e3:'Qui non serve acqua. Guarda i cerchi.',e4:'L\'asfalto non beve. Metti la sabbia.',
- e5:'La nuvola è vuota: premi Sole.',e6:'Adesso questo tasto non serve.',
+ ok:'Bravo! Hai fatto bene.',
+ e5:'Impossibile: la nuvola è vuota.',e6:'Impossibile: non c\'è più neve.',e7:'Impossibile: c\'è il vetro.',
+ 'x-siccita1':'Tanto sole e niente pioggia.','x-siccita':'Non piove! L\'orto è secco!','x-temporale':'Che temporale! Tutti in casa!',
+ 'x-alluvione1':'Si formano grandi pozzanghere.','x-alluvione':'Aiuto! Le case sono allagate!',
+ 'x-fiume1':'Il fiume diventa molto alto.','x-fiume':'Il fiume è uscito fuori!',
+ 'x-frana1':'La terra è tutta inzuppata.','x-frana':'Troppa pioggia! Il fango scende giù!',
+ 'x-valanga1':'La neve diventa troppo alta.','x-valanga':'Valanga! La neve cade giù!',
+ 'x-asfalto':'La strada è un fiume! Metti sabbia!','x-pozzo':'Il pozzo è vuoto! Abbiamo sete!','x-salata':'L\'acqua del pozzo è salata!',
+ 'x-incendio':'Il bosco brucia! Non piove più!','x-ricade':'Tutto il vapore ricade come pioggia.',
+ 'x-ricarica':'Metti la sabbia e fai piovere.',
+ 'x-clessidra':'Premi la clessidra.','x-passa':'Il tempo passa: la natura si riprende.',
  l1a:'Con la lente vedi le particelle dell\'acqua.',l1b:'Il sole le fa correre e scappare via.',l1c:'Sono diventate vapore, che non si vede.',
  l2a:'In alto fa freddo. Il vapore si stringe.',l2b:'Nascono goccioline: ecco la nuvola.',l2c:'Contro la montagna la nuvola sale e piove.',
  l3a:'Con tanto freddo le particelle si fermano.',l3b:'Si mettono in fila: ecco il ghiaccio.',l3c:'La neve è acqua messa da parte.',
  l4a:'La pioggia toglie calore al fuoco.',l4b:'Senza calore il fuoco si spegne.',l4c:'Troppa pioggia invece allaga le case.',
  l5a:'La sabbia ha buchi piccoli tra i granelli.',l5b:'L\'acqua scende e resta sotto terra.',l5c:'Il pozzo la tira su. Non sprecarla.',
  g1:'Milioni di anni fa la bevve un dinosauro.',g2:'Poi è tornata nel mare.',g3:'Il sole l\'ha portata in una nuvola.',g4:'È caduta come neve sulla montagna.',g5:'È scesa nel fiume.',g6:'E oggi è nel tuo bicchiere!'};
-const SP_SBAGLIATO = "Hai sbagliato.", VOCEG={"Hai sbagliato.":"voci/acq-no.mp3"};
 const SP_TUT=['Il sole scalda il mare.','L\'acqua sale e fa la nuvola.','Senza nuvola niente pioggia: riempi i cerchi.','Adesso tocca a te. Premi il tasto Sole.'];
 /* ---- audio ---- */
 let ac,muto=false,voce=null,musica=null,giro=0;
@@ -86,7 +93,7 @@ function sottofondo(si){for(const a of[musica,mare,rogo])a&&(si&&!muto&&(a!==rog
 function dici(id,tipo){F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}zittaBuffo();
  if(muto)return attesa(1600);
  return new Promise(ok=>{const a=new Audio('voci/acq-'+id+'.mp3');voce=a;piano(.15);a.onpause=()=>piano(1);a.onended=()=>{piano(1);ok()};a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
-function dettoSbagliato(){return dici('no','no')} /* torna alla home: la casetta della griglia la mette ej.js */
+/* la casetta per tornare alla griglia la mette ej.js */
 /* ---- livelli: GOALS = tocchi minimi di ogni livello ---- */
 const POSTI=['mare','campo','bosco','monte'],NOMI={cielo:'Nuvola',campo:'Campo',bosco:'Bosco',neve:'Montagna',sotto:'Sotto terra',casa:'Paese'};
 const DAY={1:['sole'],2:['sole','avanti','indietro'],3:['sole','avanti','indietro','freddo','sciogli'],4:['sole','avanti','indietro','freddo'],5:['sole','avanti','indietro','freddo','terreno','pozzo']};
@@ -100,31 +107,40 @@ const LIVELLI=[
 const GOALS={1:[10,12,10,11,13],2:[11,13,19,15,19],3:[13,19,10,23,22],4:[14,18,24,22,24],5:[14,10,22,27,32]};
 const LEZ={'1-5':1,'2-5':1,'3-5':1,'4-5':1,'5-5':1};
 const N=25;
-let liv=0,S=null,dove=0,sabbia=false,bloccato=true,errori=0;
+let liv=0,S=null,dove=0,sabbia=false,bloccato=true,evento=null,pozzate=0,tocchi=0,detta=false;
 try{liv=Math.min(+localStorage.getItem('acqua-liv')||0,N-1)}catch(e){}
 const giornoDi=i=>i/5|0,livello=()=>LIVELLI[giornoDi(liv)][liv%5];
-function nuovoStato(){const l=livello();S={mare:100,cielo:0,campo:0,bosco:0,neve:0,sotto:0,casa:0};for(const k in l.start){S[k]=l.start[k];S.mare-=l.start[k]}dove=0;sabbia=false}
+function nuovoStato(){const l=livello();S={mare:100,cielo:0,campo:0,bosco:0,neve:0,sotto:0,casa:0};for(const k in l.start){S[k]=l.start[k];S.mare-=l.start[k]}dove=0;sabbia=false;evento=null;pompata=false;pozzate=0;detta=false}
 const strumentiDi=()=>{const g=giornoDi(liv)+1,l=livello(),a=[...DAY[g]];if(l.forte)a.splice(1,0,'sole3');return a};
-/* che cosa fa un tocco: ritorna [nuovo stato, errore] */
-function mossa(m){const s={...S};let d=dove,sb=sabbia,l=livello(),g=giornoDi(liv)+1,err='';
+/* ---- estremi: solo effetti veri, uno per riga della skill ciclo-acqua (references/scenari.md) ---- */
+const ESTREMI={siccita:['x-siccita1','x-siccita','x-incendio'],temporale:['x-temporale'],alluvione:['x-alluvione1','x-alluvione'],'fiume-esce':['x-fiume1','x-fiume'],
+ frana:['x-frana1','x-frana'],valanga:['x-valanga1','x-valanga'],asfalto:['x-asfalto'],'pozzo-secco':['x-pozzo'],'acqua-salata':['x-salata']};
+let pompata=false; /* l'acqua in più nel paese viene dal pozzo? */
+const DISASTRO={cielo:'siccita',campo:'alluvione',casa:'alluvione',sotto:'alluvione',bosco:'frana',neve:'valanga'};
+/* che cosa fa un tocco: niente si annulla, l'acqua va dove va davvero */
+function mossa(m){const s={...S};let d=dove,sb=sabbia,g=giornoDi(liv)+1,ev='';
  const sposta=(da,a,n)=>{n=Math.min(n,s[da]);s[da]-=n;s[a]+=n;return n};
  if(m==='sole')sposta('mare','cielo',1);
  if(m==='sole3')sposta('mare','cielo',3);
  if(m==='avanti'){if(d<3)d++;else if(g===2)sposta('cielo','campo',1)}
  if(m==='indietro'&&d>0)d--;
- if(m==='freddo'&&s.cielo){if(POSTI[d]==='monte')sposta('cielo','neve',1);else if(d===1&&g===5){if(sb)sposta('cielo','sotto',1);else{sposta('cielo','mare',1);err='e4'}}else if(d===0){sposta('cielo','mare',1);err='e3'}else sposta('cielo',POSTI[d],1)}
+ if(m==='freddo'&&s.cielo){if(POSTI[d]==='monte')sposta('cielo','neve',1);else if(d===1&&g===5){if(sb)sposta('cielo','sotto',1);else{sposta('cielo','mare',1);ev='asfalto'}}else sposta('cielo',POSTI[d],1)}
  if(m==='sciogli')sposta('neve','campo',1);
  if(m==='terreno')sb=!sb;
  if(m==='pozzo')sposta('sotto','casa',1);
- if(!err&&s.cielo>l.cap)err='e2';
- if(!err)for(const k of['campo','bosco','neve','sotto','casa','cielo']){const su=s[k]>S[k];if(!su||k==='cielo'&&!l.goal.cielo)continue;if(l.goal[k]===undefined){if(!(k==='neve'&&g===3))err='e3'}else if(s[k]>l.goal[k])err='e1'}
- return {s,d,sb,err}}
-const vinto=()=>Object.entries(livello().goal).every(([k,n])=>S[k]===n);
+ return {s,d,sb,ev}}
+/* quanta acqua regge un posto, e a che gradino è (0 bene, 1 avviso, 2 danno, 3 estremo) */
+function limite(k){const l=livello();if(l.goal[k]!==undefined)return l.goal[k];return k==='cielo'?l.cap+4:Math.max(l.start[k]||0,3)}
+function gradino(k,s=S){if(k==='mare'||k==='sotto'&&livello().goal.sotto===undefined)return 0;const e=s[k]-limite(k);return e<=0?0:k==='casa'&&pompata?1:e<=2?1:e<=7?2:3}
+const gradini=(s=S)=>Object.fromEntries(Object.keys(DISASTRO).map(k=>[k,gradino(k,s)]));
+const serveClessidra=()=>Object.keys(DISASTRO).some(k=>gradino(k)>=(livello().goal[k]!==undefined?1:2));
+/* con tantissimo vapore arriva il temporale: la nuvola si scarica e l'acqua corre al mare */
+function temporale(){if(S.cielo-limite('cielo')<14)return false;const resta=livello().start.cielo||0;S.mare+=S.cielo-resta;S.cielo=resta;return true}
+/* la clessidra: torna com'era solo il posto esagerato, mai al numero giusto */
+function passaTempo(){const l=livello();for(const k in DISASTRO)if(gradino(k)){const n=l.goal[k],poi=n!==undefined?Math.max(Math.min(l.start[k]||0,n-1),n-3,0):k==='cielo'?l.cap:l.start[k]||0;S.mare+=S[k]-poi;S[k]=poi}if(S.mare<0)nuovoStato()}
+const vinto=()=>Object.entries(livello().goal).every(([k,n])=>S[k]===n)&&Object.keys(DISASTRO).every(k=>gradino(k)<2);
 const DIS={cielo:'<path d="M5 17a5 5 0 0 1 2-9a7 7 0 0 1 13 1a4.5 4.5 0 0 1-1 8Z" fill="#fff" stroke="#2C2C2C" stroke-width="2"/>',campo:'<path d="M5 22V9M12 22V5M19 22V9" stroke="#2e8b46" stroke-width="3"/><path d="M5 4v7M12 1v7M19 4v7" stroke="#E9A21E" stroke-width="5" stroke-linecap="round"/>',bosco:'<path d="M12 1L4 13h4l-5 7h18l-5-7h4Z" fill="#2e8b46" stroke="#2C2C2C" stroke-width="2"/><path d="M12 20v4" stroke="#7a4a28" stroke-width="4"/>',neve:'<path d="M1 22L12 3l11 19Z" fill="#8c8794" stroke="#2C2C2C" stroke-width="2"/><path d="M8 10l4-7 4 7-2-1-2 2-2-2Z" fill="#fff"/>',sotto:'<rect x="1" y="3" width="22" height="7" fill="#8B5A30"/><rect x="1" y="10" width="22" height="12" fill="#2a86d8"/>',casa:'<path d="M2 11L12 2l10 9Z" fill="#d94b34" stroke="#2C2C2C" stroke-width="2"/><path d="M5 11h14v11H5Z" fill="#F3E3C3" stroke="#2C2C2C" stroke-width="2"/>'};
 const figura=k=>`<svg viewBox="0 0 24 24" width="30" height="30" style="display:block;margin:0 auto">${DIS[k]}</svg>`;
-/* croce rossa sulla cosa sbagliata */
-function croce(k,dv){$('croce')?.remove();const [x,y]=mondo.schermo(k,dv),d=document.createElement('div');d.id='croce';d.className='batte';d.style.left=x+(k==='cielo'?100:0)+'px';d.style.top=Math.max(200,Math.min(innerHeight-170,k==='cielo'?y:y-64))+'px';
- d.innerHTML='<svg viewBox="0 0 64 64" width="84" height="84"><path d="M12 12l40 40M52 12L12 52" stroke="#fff" stroke-width="20" stroke-linecap="round"/><path d="M12 12l40 40M52 12L12 52" stroke="#c0141c" stroke-width="12" stroke-linecap="round"/></svg>';document.body.append(d)}
 /* ---- interfaccia ---- */
 const ICO={
  sole:['Sole','<circle cx="32" cy="32" r="12" fill="#FF9A1E" stroke="#2C2C2C" stroke-width="4"/><path d="M32 6v9M32 49v9M6 32h9M49 32h9M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6" stroke="#2C2C2C" stroke-width="4" stroke-linecap="round"/>'],
@@ -139,25 +155,46 @@ const SABBIA=['Sabbia','<path d="M6 52Q32 6 58 52Z" fill="#E9C66B" stroke="#2C2C
 const TAPPA=[['mare','Mare','#1E6BFF'],['cielo','Cielo','#3f9bd8'],['neve','Neve','#7c88ab'],['campo','Campo','#2e8b46'],['bosco','Bosco','#1f5f30'],['sotto','Sotto','#8B5A30'],['casa','Paese','#c0562f']];
 function quanti(){const g=giornoDi(Math.min(liv,N-1));$('avanzamento').innerHTML='Giorno '+(g+1)+'/5 '+[0,1,2,3,4].map(i=>`<i class="${g*5+i<liv?'fatto':g*5+i===liv?'ora':''}"></i>`).join('')}
 function barra(){return `<div id="gocce">100 gocce<div id="bar">${TAPPA.filter(([k])=>S[k]).map(([k,n,c])=>`<div title="${n}" style="width:${S[k]}%;min-width:30px;background:${c}">${S[k]}</div>`).join('')}</div></div>`}
-function comandi(){const s=strumentiDi();$('basso').innerHTML=s.map(m=>{const [n,p]=m==='terreno'?SABBIA:ICO[m];const no=m==='terreno'&&sabbia||m==='indietro'&&dove===0||m==='avanti'&&dove===3&&giornoDi(liv)!==1;return `<button class="btn" data-m="${m}" ${no?'disabled':''}><svg viewBox="0 0 64 64">${p}</svg>${n}</button>`}).join('')+(liv?`<button class="btn" id="lentina"><svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="18" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="6"/><path d="M41 41l16 16" stroke="#2C2C2C" stroke-width="9" stroke-linecap="round"/></svg>Lente</button>`:'')+barra()}
-function posti(){const g=livello().goal;$('posti').innerHTML=Object.entries(g).map(([k,n])=>`<div class="posto ${S[k]===n?'ok':S[k]>n?'troppo':''}" data-k="${k}" style="--col:${Math.min(n,7)}">${figura(k)}${NOMI[k]}<div>${'<b class="p"></b>'.repeat(Math.min(S[k],n))+'<b></b>'.repeat(Math.max(0,n-S[k]))}</div></div>`).join('');metti()}
+function comandi(){const s=strumentiDi();$('basso').innerHTML=s.map(m=>{const [n,p]=m==='terreno'?(sabbia?ICO.terreno:SABBIA):ICO[m];return `<button class="btn" data-m="${m}"><svg viewBox="0 0 64 64">${p}</svg>${n}</button>`}).join('')+(liv?`<button class="btn" id="lentina"><svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="18" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="6"/><path d="M41 41l16 16" stroke="#2C2C2C" stroke-width="9" stroke-linecap="round"/></svg>Lente</button>`:'')+(serveClessidra()?`<button class="btn luce" id="clessidra"><svg viewBox="0 0 64 64"><path d="M16 6h32M16 58h32" stroke="#2C2C2C" stroke-width="6" stroke-linecap="round"/><path d="M20 8c0 16 12 16 12 24S20 40 20 56h24c0-16-12-16-12-24S44 24 44 8Z" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="4" stroke-linejoin="round"/><path d="M25 54q7-12 14 0ZM25 17h14l-7 9Z" fill="#E9A21E"/></svg>Clessidra</button>`:'')+barra()}
+function posti(){const g=livello().goal;$('posti').innerHTML=Object.entries(g).map(([k,n])=>`<div class="posto ${S[k]===n?'ok':S[k]>n?'troppo':''}" data-k="${k}" style="--col:${Math.min(n,7)}">${figura(k)}${NOMI[k]}<div>${'<b class="p"></b>'.repeat(Math.min(S[k],n))+'<b></b>'.repeat(Math.max(0,n-S[k]))+'<b class="x"></b>'.repeat(Math.min(7,Math.max(0,S[k]-n)))}</div></div>`).join('');metti()}
 function metti(){if(!mondo)return;const messi=[];for(const e of $('posti').children){let[x,y]=mondo.schermo(e.dataset.k,dove);const w=e.offsetWidth/2,h=e.offsetHeight/2;x=Math.max(w+6,Math.min(innerWidth-w-6,x));y=Math.max(150+h,Math.min(innerHeight-130-h,y));
-  for(const [a,b,wa,ha] of messi)if(Math.abs(x-a)<w+wa&&Math.abs(y-b)<h+ha)y=b-ha-h-6;messi.push([x,y,w,h]);e.style.left=x+'px';e.style.top=y+'px'}}
-function ridisegna(){comandi();liv===0&&$('basso').querySelector('[data-m=sole]')?.classList.add('luce');posti();mondo&&mondo.stato(S,dove,sabbia,giornoDi(liv)+1,livello());const g=livello().goal;arde=giornoDi(liv)===3&&!!g.bosco&&S.bosco<g.bosco;if(rogo)arde&&!muto?rogo.play().catch(()=>{}):rogo.pause()}
+  for(const [a,b,wa,ha] of messi)if(Math.abs(x-a)<w+wa&&Math.abs(y-b)<h+ha)x=a+wa+w+6<innerWidth*.45?a+wa+w+6:a-wa-w-6;messi.push([x,y,w,h]);e.style.left=x+'px';e.style.top=y+'px'}}
+function ridisegna(){comandi();liv===0&&$('basso').querySelector('[data-m=sole]')?.classList.add('luce');posti();mondo&&mondo.stato(S,dove,sabbia,giornoDi(liv)+1,livello(),gradini(),evento||(esondato&&gradino('campo')?'fiume-esce':null));metti();const g=livello().goal;arde=giornoDi(liv)===3&&!!g.bosco&&S.bosco<g.bosco;if(rogo)arde&&!muto?rogo.play().catch(()=>{}):rogo.pause()}
 /* ---- un tocco ---- */
-$('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled||bloccato)return;
- if(b.id==='lentina'){const n=giornoDi(liv)+1,[id,dis]=LEZIONI[n][0];bloccato=true;zittaBuffo();mostra(dis());SC.insertAdjacentHTML('beforeend','<button class="luce" id="dopo">Avanti ▶</button>');dici(id);const mio2=giro;$('dopo').onclick=()=>{if(mio2!==giro)return;voce&&voce.pause();SC.hidden=true;bloccato=false;dici(livello().frase)};return}const m=b.dataset.m,mio=giro,r=mossa(m);
- if(['freddo','sciogli','pozzo'].includes(m)&&!Object.keys(S).some(k=>S[k]!==r.s[k])){dici(m==='freddo'?'e5':'e6');return}
- SUONI[m]();if(m.startsWith('sole'))mondo.sole();if(r.err){bloccato=true;errori++; /* poi dettoSbagliato( */ const prima={...S};S=r.s;posti();mondo.stato(r.s,r.d,r.sb,giornoDi(liv)+1,livello(),r.err);nota(140,.5,.18,0,'sawtooth');if(r.err==='e1'&&!(livello().goal.cielo))ef('alluvione');
-  if(r.err==='e2'&&!prima.__x){const c=livello().cap;$('posti').querySelector('[data-k=cielo]')?.remove();$('posti').insertAdjacentHTML('beforeend',`<div class="posto troppo" data-k="cielo" style="--col:${Math.min(c,7)}">${figura('cielo')}Piena<div>${'<b class="p"></b>'.repeat(c)}</div></div>`);metti()}const kk=r.err==='e2'?'cielo':r.err==='e4'?'campo':Object.keys(r.s).find(k=>k!=='mare'&&r.s[k]>prima[k])||'campo';croce(kk,r.d);
-  await dettoSbagliato();if(mio!==giro)return;await dici(r.err,'no');if(mio!==giro)return;$('croce')?.remove();S=prima;ridisegna();dici(livello().frase);bloccato=false;return}
- const pio=m==='freddo'||m==='avanti'&&r.s.campo>S.campo||m==='sciogli';S=r.s;dove=r.d;sabbia=r.sb;ridisegna();if(pio)mondo.pioggia(dove,m);
+let finoEvento=null,esondato=false;
+function succede(id){clearTimeout(finoEvento);evento=id;finoEvento=setTimeout(()=>{evento=null;bloccato||ridisegna()},6000)}
+/* gli abitanti protestano, poi compare la clessidra (la voce la spiega una volta a livello) */
+async function protesta(id,grado){const frasi=ESTREMI[id],fr=frasi[Math.min(frasi.length-1,Math.max(0,grado-1))],mio=giro,t=tocchi;
+ await dici(id==='temporale'?frasi[0]:fr,'no');if(id==='temporale'){if(mio!==giro||t!==tocchi||bloccato)return;await dici('x-ricade')}if(mio!==giro||t!==tocchi||bloccato)return;
+ if(id==='pozzo-secco'||id==='acqua-salata'){if(mio===giro&&t===tocchi&&!bloccato)await dici('x-ricarica');return}
+ if(serveClessidra()&&!detta){detta=true;await attesa(300);if(mio===giro&&t===tocchi&&!bloccato)dici('x-clessidra')}}
+function suonoEstremo(id){if(id==='temporale'){ef('tuono',.6);ef('alluvione',.4)}else if(['alluvione','fiume-esce','asfalto'].includes(id))ef('alluvione',.45);else if(id==='siccita')ef('sole',.7);else if(id==='frana')ef('terreno',.8);else if(id==='valanga')ef('neve',.8);else ef('pozzo',.6)}
+async function vintoOra(mio){bloccato=true;festa();await dici('ok','si');if(mio!==giro)return;fineLivello(mio)}
+async function clessidra(){const mio=giro;bloccato=true;zittaBuffo();clearTimeout(finoEvento);evento=null;const secco=gradino('cielo')>0;
+ mondo&&mondo.tempo(secco);ef(secco?'pioggia':'vento',.5);await dici('x-passa');if(mio!==giro)return;passaTempo();detta=false;bloccato=false;ridisegna();if(vinto())return vintoOra(mio);dici(livello().frase)}
+$('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled||bloccato)return;tocchi++;
+ if(b.id==='clessidra')return clessidra();
+ if(b.id==='lentina'){const n=giornoDi(liv)+1,[id,dis]=LEZIONI[n][0];bloccato=true;zittaBuffo();mostra(dis());SC.insertAdjacentHTML('beforeend','<button class="luce" id="dopo">Avanti ▶</button>');dici(id);const mio2=giro;$('dopo').onclick=()=>{if(mio2!==giro)return;voce&&voce.pause();SC.hidden=true;bloccato=false;dici(livello().frase)};return}
+ const m=b.dataset.m;if(m==='indietro'&&dove===0||m==='avanti'&&dove===3&&giornoDi(liv)!==1){dici('e7');return}
+ const mio=giro,prima=gradini(),r=mossa(m);
+ const fermo=!Object.keys(S).some(k=>S[k]!==r.s[k]);
+ if(m==='pozzo'&&fermo&&!S.sotto){const id=pozzate++?'acqua-salata':'pozzo-secco';succede(id);ridisegna();suonoEstremo(id);protesta(id,2);return}
+ if(['freddo','sciogli'].includes(m)&&fermo){dici(m==='freddo'?'e5':'e6');return}
+ if(r.s.casa>S.casa)pompata=m==='pozzo';SUONI[m]();if(m.startsWith('sole'))mondo.sole();
+ const pio=m==='freddo'||m==='avanti'&&r.s.campo>S.campo||m==='sciogli';S=r.s;dove=r.d;sabbia=r.sb;
+ let nuovo=null,grado=0;
+ if(temporale()){nuovo='temporale';grado=3;succede(nuovo)}
+ else if(r.ev){nuovo=r.ev;grado=2;succede(nuovo)}
+ else{const ora=gradini();/* un posto allagato o franato si racconta al danno e all'avviso; la siccità cresce fino all'incendio */for(const k in ora)if(ora[k]>prima[k]&&ora[k]>grado){grado=ora[k];nuovo=m==='sciogli'&&k==='campo'?'fiume-esce':DISASTRO[k]}}
+ if(nuovo==='fiume-esce')esondato=true;
+ ridisegna();if(pio)mondo.pioggia(dove,m);if(nuovo==='siccita')mondo.tempo(false);
  if(pio&&m==='freddo'&&giornoDi(liv)===3)mondo.lampo();
  if(pio)ef(m==='freddo'&&dove===3?'neve':giornoDi(liv)===3?'tuono':'pioggia',.45);
- if(vinto()){bloccato=true;festa();await dici('ok','si');if(mio!==giro)return;fineLivello(mio)}};
+ if(vinto())return vintoOra(mio);
+ if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
-function gioca(){giro++;SC.hidden=true;errori=0;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
+function gioca(){giro++;SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
  if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase)}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
 async function tutorial(mio){bloccato=true;const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce')};
@@ -231,13 +268,13 @@ function buffo(){clearTimeout(timer);timer=setTimeout(()=>{if(!V.hidden||!SC.hid
 /* ---- comandi ---- */
 const icona=()=>$('muto').innerHTML='<svg viewBox="0 0 48 48" width="40" height="40"><path d="M6 18h9l12-10v32L15 30H6Z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3"/>'+(muto?'<path d="M32 18l12 12m0-12L32 30" stroke="#c0141c" stroke-width="5"/>':'<path d="M33 16q8 8 0 16M38 11q13 13 0 26" fill="none" stroke="#2C2C2C" stroke-width="3"/>')+'</svg>';icona();
 $('muto').onclick=()=>{muto=!muto;if(muto){voce&&voce.pause();zittaBuffo()}sottofondo(true);icona()};
-$('stop').onclick=()=>{giro++;$('croce')?.remove();bloccato=true;voce&&voce.pause();sottofondo(false);zittaBuffo();clearTimeout(timer);SC.hidden=true;F.textContent='';V.hidden=false;$('via').textContent='▶ Riprendi'};
+$('stop').onclick=()=>{giro++;bloccato=true;voce&&voce.pause();sottofondo(false);zittaBuffo();clearTimeout(timer);SC.hidden=true;F.textContent='';V.hidden=false;$('via').textContent='▶ Riprendi'};
 let serveIntro=liv===0||!localStorage.getItem('acqua-intro');
 $('via').onclick=async()=>{await pronto;ac=ac||new AudioContext();V.hidden=true;suonaMusica();sottofondo(true);
  if(serveIntro){const mio=++giro;bloccato=true;quanti();if(!await intro(mio))return;serveIntro=false;localStorage.setItem('acqua-intro','1')}gioca()};
 /* ---- il mondo 3D ---- */
 let mondo=null;
-const pronto=import('./lib/three.module.js').then(async T=>{mondo=creaMondo(T);await mondo.compilato;nuovoStato();mondo.stato(S,0,false,giornoDi(liv)+1,livello());quanti()});
+const pronto=import('./lib/three.module.js').then(async T=>{mondo=creaMondo(T);await mondo.compilato;nuovoStato();mondo.stato(S,0,false,giornoDi(liv)+1,livello(),gradini(),null);quanti()});
 const CIELI=[['#A6D2FF','#EAF6FF'],['#FFC98F','#FFF2D9'],['#A6D0FA','#E6F4FF'],['#B4C0DA','#E9EEF8'],['#97A0BC','#D5DAE8'],['#A4D0F6','#E8F7FF']];
 const sfondo=g=>`linear-gradient(${CIELI[g][0]},${CIELI[g][1]})`;
 window.__sfondo=()=>Promise.resolve(CIELI.map(([a,b])=>{const c=document.createElement('canvas');c.width=1000;c.height=640;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,640);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,1000,640);return c.toDataURL()}));
@@ -245,23 +282,25 @@ window.__collisioni={oggetti:()=>[...document.querySelectorAll('#frase:not(:empt
 function creaMondo(THREE){
  const R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;$('c').appendChild(R.domElement);
  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,200);
- function misura(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;const k=Math.max(1,1.6/(w/h));cam.position.set(0,11*k,41*k);cam.lookAt(0,1.2,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+ function misura(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;const k=Math.max(1,1.6/(w/h));cam.position.set(0,11*k,41*k);cam.lookAt(0,1.75,0);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
  misura();addEventListener('resize',()=>{misura();metti()});
  sc.add(new THREE.HemisphereLight(0xffffff,0x80634a,1.5));const dl=new THREE.DirectionalLight(0xfff1d0,2);dl.position.set(-9,16,10);dl.castShadow=true;Object.assign(dl.shadow.camera,{left:-15,right:15,top:15,bottom:-15});dl.shadow.mapSize.set(1024,1024);sc.add(dl);
  let seme=7;const rnd=()=>(seme=(seme*16807)%2147483647)/2147483647;
  const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85},o));
  const add=(g,m,x=0,y=0,z=0,p=sc)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=!m.transparent&&p===sc;o.receiveShadow=true;p.add(o);return o};
  const W=10,D=5,BOT=-4.4,riv=x=>.9+Math.sin(x*.75)*1.1;
+ const sottoColata=(x,z)=>{const t=(z+1.2)/3.5;return t>-.15&&t<1.1&&Math.abs(x-(6.1-t*1.9+Math.sin(t*9)*.12))<.35+t*1.1+.3};
  function H(x,z){let h=.55+Math.sin(x*1.3)*.08+Math.cos(z*1.7)*.08;if(x<-3.2)h=.55-Math.min(1,(-3.2-x)/2)*1.9;const d=Math.hypot(x-6,(z+1.6)*1.15);h+=Math.max(0,1-d/5.2)**1.35*6.3+(d<4?Math.sin(x*3.1+z*2.3)*.16:0);const r=Math.abs(z-riv(x));if(x>-3.6&&x<5.2&&r<.75)h-=(.75-r)*.9;return h}
  /* terreno: il prato del paese (campo) cambia colore con l'acqua che riceve */
  let geo=new THREE.PlaneGeometry(W*2,D*2,80,44);geo.rotateX(-Math.PI/2);{const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)))}geo=geo.toNonIndexed();geo.computeVertexNormals();
  const q=geo.attributes.position,zona=[],tinte=new Float32Array(q.count*3);
  for(let i=0;i<q.count;i+=3){const x=(q.getX(i)+q.getX(i+1)+q.getX(i+2))/3,y=(q.getY(i)+q.getY(i+1)+q.getY(i+2))/3,z=(q.getZ(i)+q.getZ(i+1)+q.getZ(i+2))/3,r=rnd();
-  zona.push(x>-3.6&&x<5.2&&Math.abs(z-riv(x))<.45?'fiume':y<.1?'spiaggia':y>4.6?'cima':y>2.4?'roccia':x<1.2&&x>-3.3?(r<.5?'campo':'campo2'):(r<.5?'prato':'prato2'))}
+  zona.push(y<.1?'spiaggia':y>4.6?'cima':y>2.4?'roccia':x<1.2&&x>-3.3?(r<.5?'campo':'campo2'):(r<.5?'prato':'prato2'))}
  geo.setAttribute('color',new THREE.BufferAttribute(tinte,3));add(geo,M(0xffffff,{vertexColors:true}));
+ const letti=[false,true].map(taglia=>{const v=[],N=88,M2=6,pt=(i,j)=>{const x=-3.6+i*8.75/N,z=riv(x)+(j/M2-.5)*.86;return[x,H(x,z)+.07,z]};for(let i=0;i<N;i++)for(let j=0;j<M2;j++){const a=pt(i,j),b=pt(i+1,j),c=pt(i+1,j+1),e=pt(i,j+1);if(!taglia||!sottoColata((a[0]+c[0])/2,(a[2]+c[2])/2))v.push(...a,...c,...b,...a,...e,...c)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const o=add(g,M(0x2f9be0,{side:2}));o.castShadow=false;return o});
  const col=new THREE.Color(),col2=new THREE.Color();
  const alt=[];{const P2=geo.attributes.position;for(let i=0;i<P2.count;i+=3)alt.push((P2.getY(i)+P2.getY(i+1)+P2.getY(i+2))/3)}
- function colora(verde,hn){const C={fiume:0x2f9be0,spiaggia:0xd8c27a,cima:0x9d97a5,roccia:0x8c8794,prato:0x5cb54a,prato2:0x6cc455};zona.forEach((n,i)=>{if(n[0]==='c'&&n[1]==='a'){col.setHex(n==='campo'?0xc99a55:0xb8853f);col2.setHex(n==='campo'?0x4fae3f:0x60bd48);col.lerp(col2,verde)}else col.setHex(C[n]);if((n==='cima'||n==='roccia')&&alt[i]>hn)col.setHex(0xf6faff);for(let k=0;k<3;k++)tinte.set([col.r,col.g,col.b],(i*3+k)*3)});geo.attributes.color.needsUpdate=true}
+ function colora(verde,hn,secca,colata){letti.forEach((l,i)=>{l.visible=!!i===colata;l.material.color.setHex(secca?0xa98a5a:0x2f9be0)});const C={spiaggia:0xd8c27a,cima:0x9d97a5,roccia:0x8c8794,prato:0x5cb54a,prato2:0x6cc455};zona.forEach((n,i)=>{if(n[0]==='c'&&n[1]==='a'){col.setHex(n==='campo'?0xc99a55:0xb8853f);col2.setHex(n==='campo'?0x4fae3f:0x60bd48);col.lerp(col2,verde)}else col.setHex(C[n]);if((n==='cima'||n==='roccia')&&alt[i]>hn)col.setHex(0xf6faff);for(let k=0;k<3;k++)tinte.set([col.r,col.g,col.b],(i*3+k)*3)});geo.attributes.color.needsUpdate=true}
  function fascia(pts,top,bot,mat){const v=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],t0=top(a),t1=top(b),b0=Math.min(bot(a),t0),b1=Math.min(bot(b),t1);v.push(a[0],b0,a[1],b[0],b1,b[1],b[0],t1,b[1],a[0],b0,a[1],b[0],t1,b[1],a[0],t0,a[1])}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();add(g,mat)}
  const lati=[[...Array(81)].map((_,i)=>[-W+i*W/40,D]),[...Array(41)].map((_,i)=>[W,D-i*D/20]),[...Array(41)].map((_,i)=>[-W,-D+i*D/20])];
  const falda=M(0x5f93c4,{side:2});
@@ -280,48 +319,79 @@ function creaMondo(THREE){
  /* cose che cambiano */
  const fuoco=new THREE.Group();sc.add(fuoco);bosco.slice(0,14).forEach(([x,z],i)=>{const f=add(new THREE.LatheGeometry([[0,-.42],[.26,-.3],[.3,-.05],[.16,.2],[.07,.4],[0,.62]].map(a=>new THREE.Vector2(...a)),7),M(i%2?0xffc21e:0xff4a12,{emissive:i%2?0xcc8800:0xcc2200}),x,H(x,z)+1.5,z+.3,fuoco)});
  const crepe=inst(new THREE.BoxGeometry(.9,.04,.06),M(0x3d2710),60,d=>{const x=-2.9+rnd()*4,z=-4+rnd()*8;d.position.set(x,H(x,z)+.05,z);d.rotation.y=rnd()*3.14});
- const piena=add(new THREE.BoxGeometry(4.6,.5,D*2-.4),M(0x2f9be0,{transparent:true,opacity:.65}),-1,.65,0);piena.visible=false;
+ const pelo=new THREE.Shape(),orlo=[...Array(96)].map((_,i)=>{const a=i/96*6.283,q=v=>Math.sign(v)*Math.abs(v)**.6;return new THREE.Vector2(-.95+q(Math.cos(a))*2.05,q(Math.sin(a))*(D-.7))});pelo.setFromPoints(orlo);
+ const piena=add(new THREE.ShapeGeometry(pelo).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0x3f97d6,transparent:true,opacity:.88,side:2}),0,.7,0);piena.visible=false;
+ const largo=(()=>{const v=[];for(let x=-3.6;x<2.8;x+=.3){const q=(a,dz)=>[a,H(a,riv(a))+.55,riv(a)+dz],A=q(x,-1.3),B=q(x+.3,-1.3),C=q(x+.3,1.3),E=q(x,1.3);v.push(...A,...C,...B,...A,...E,...C)}const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(v,3));b.computeVertexNormals();return add(b,M(0x2f9be0,{transparent:true,opacity:.8,side:2}))})();largo.visible=false;
  const strada=add(new THREE.BoxGeometry(2.6,.08,3),M(0x555a63),-1,.72,1.6);
  const nuvola=new THREE.Group(),mn=M(0xffffff,{emissive:0x333a44});for(const [a,b,c,r] of[[-1.1,0,0,.65],[-.4,.3,0,.95],[.55,.2,0,.85],[1.25,0,0,.55],[.1,-.1,.45,.7]])add(new THREE.IcosahedronGeometry(r,1),mn,a,b,c,nuvola).scale.y=.8;sc.add(nuvola);
- const XN=[-6.2,-1,2.9,6],YN=[6.4,6.4,6.4,8];nuvola.position.set(XN[0],YN[0],0);
- const sole=add(new THREE.IcosahedronGeometry(.9,2),new THREE.MeshBasicMaterial({color:0xffd21e}),-10.8,5.8,-3);
+ const XN=[-6.2,-1,2.9,6],YN=[6.4,6.4,6.4,7.4];nuvola.position.set(XN[0],YN[0],0);
+ const sole=add(new THREE.IcosahedronGeometry(.9,2),new THREE.MeshBasicMaterial({color:0xffd21e}),-10.8,4.9,-3);
  const goccia=new THREE.LatheGeometry([[0,-.2],[.13,-.13],[.16,0],[.1,.16],[0,.36]].map(a=>new THREE.Vector2(...a)),8);
  const vap=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.24,1),M(0x3fa8f0,{emissive:0x0d4f8a}),30);sc.add(vap);vap.visible=false;
- let fineSole=0,fineLampo=0;const lampo=add(new THREE.ShapeGeometry(new THREE.Shape([[0,0],[1,0],[.35,-1.6],[1,-1.6],[-.5,-4.2],[0,-2.2],[-.6,-2.2]].map(a=>new THREE.Vector2(...a)))),new THREE.MeshBasicMaterial({color:0xffd21e,side:2}),0,0,.9);lampo.visible=false;const da=new THREE.Vector3(-10.2,5.4,-2.5),a2=new THREE.Vector3(-7.6,.2,0),raggio=add(new THREE.CylinderGeometry(.12,.45,da.distanceTo(a2),8),new THREE.MeshBasicMaterial({color:0xffc21e,transparent:true,opacity:.75,depthWrite:false}),(da.x+a2.x)/2,(da.y+a2.y)/2,(da.z+a2.z)/2);raggio.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),da.clone().sub(a2).normalize());raggio.visible=false;
+ let fineSole=0,fineLampo=0;const lampo=add(new THREE.ShapeGeometry(new THREE.Shape([[0,0],[1,0],[.35,-1.6],[1,-1.6],[-.5,-4.2],[0,-2.2],[-.6,-2.2]].map(a=>new THREE.Vector2(...a)))),new THREE.MeshBasicMaterial({color:0xffd21e,side:2}),0,0,.9);lampo.visible=false;const da=new THREE.Vector3(-10.2,4.5,-2.5),a2=new THREE.Vector3(-7.6,.2,0),raggio=add(new THREE.CylinderGeometry(.12,.45,da.distanceTo(a2),8),new THREE.MeshBasicMaterial({color:0xffc21e,transparent:true,opacity:.75,depthWrite:false}),(da.x+a2.x)/2,(da.y+a2.y)/2,(da.z+a2.z)/2);raggio.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),da.clone().sub(a2).normalize());raggio.visible=false;
  const piog=new THREE.InstancedMesh(new THREE.CylinderGeometry(.04,.04,.45,4),M(0x7fd0ff,{emissive:0x2a6a90}),60);piog.visible=false;sc.add(piog);
  const neve=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.1),M(0xffffff,{emissive:0x99aabb}),60);neve.visible=false;sc.add(neve);
  const corre=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.05,.14),M(0xd5f0ff,{emissive:0x3a7090}),44);sc.add(corre);
+ /* abitanti che protestano: gambe che camminano, braccia alzate, cartello */
+ const cartello=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.strokeStyle='#2C2C2C';x.lineWidth=8;x.strokeRect(4,4,120,120);x.fillStyle='#1E6BFF';x.beginPath();x.moveTo(64,20);x.quadraticCurveTo(108,80,64,104);x.quadraticCurveTo(20,80,64,20);x.fill();x.strokeStyle='#c0141c';x.lineWidth=13;x.beginPath();x.moveTo(24,24);x.lineTo(104,104);x.moveTo(104,24);x.lineTo(24,104);x.stroke();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t})})();
+ const aiuto=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.strokeStyle='#2C2C2C';x.lineWidth=8;x.strokeRect(4,4,120,120);x.fillStyle='#c0141c';x.fillRect(52,18,24,60);x.beginPath();x.arc(64,102,14,0,7);x.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t})})();let tabella;
+ const gente=[[-2.05,4.55,0xe8892a],[-.95,4.8,0x8b3fb8],[.15,4.55,0xd7261e]].map(([x,z,c],i)=>{const g=new THREE.Group(),pelle=M(0xf5c6a0),scuro=M(0x3d4a63);
+  const arto=(dx,y,len,m,gr)=>{const p=new THREE.Group();p.position.set(dx,y,0);add(new THREE.BoxGeometry(gr,len,gr),m,0,-len/2,0,p);g.add(p);return p};
+  const gambe=[arto(-.1,.4,.4,scuro,.13),arto(.1,.4,.4,scuro,.13)];add(new THREE.CylinderGeometry(.17,.23,.46,8),M(c),0,.62,0,g);add(new THREE.IcosahedronGeometry(.19,1),pelle,0,1.02,0,g);
+  for(const dx of[-.07,.07])add(new THREE.BoxGeometry(.045,.05,.03),scuro,dx,1.05,.18,g);
+  const braccia=[arto(-.23,.8,.36,M(c),.1),arto(.23,.8,.36,M(c),.1)];
+  if(i===1){add(new THREE.BoxGeometry(.05,.75,.05),M(0x7a4a28),.36,1.25,0,g);tabella=add(new THREE.BoxGeometry(.6,.55,.05),cartello,.36,1.8,0,g)}
+  g.position.set(x,H(x,z),z);g.scale.setScalar(1.05);g.visible=false;sc.add(g);return{g,gambe,braccia,x,y:H(x,z),i}});
+ /* frana e valanga: scendono dal monte */
+ const scende=(colore)=>{const v=[],punto=(t,l)=>{const x=6.1-t*1.9+l*(.35+t*1.1)+Math.sin(t*9)*.12,z=-1.2+t*3.5;return[x,H(x,z)+(t<.8?.3:.3-(t-.8)*.9),z]};
+  for(let i=0;i<60;i++)for(let j=0;j<16;j++){const a=punto(i/60,j/8-1),b=punto((i+1)/60,j/8-1),c=punto((i+1)/60,(j+1)/8-1),e=punto(i/60,(j+1)/8-1);v.push(...a,...b,...c,...a,...c,...e)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.computeVertexNormals();const o=add(geo,M(colore,{side:2}));o.receiveShadow=false;o.castShadow=false;o.visible=false;return o};
+ const frana=scende(0x6b4423),valanga=scende(0xf6faff);let daFrana=0,daValanga=0,asciutto=false,fineTempo=0,pioveTempo=false,temporale=false;
+ const sale=new THREE.Group();for(let i=0;i<14;i++)add(new THREE.BoxGeometry(.13,.13,.13),M(0xffffff,{emissive:0x666666}),1.4+(rnd()-.5)*1.4,H(1.4,4.6)+.1,4.6+rnd()*.6,sale);sale.visible=false;sc.add(sale);
  const d=new THREE.Object3D();let meta={x:XN[0],y:YN[0],k:.5},finePioggia=0,cade=piog,xp=0,forzaVap=1;
  R.shadowMap.needsUpdate=true;
  function fotogramma(t){t*=.001;nuvola.position.x+=(meta.x+Math.sin(t*1.3)*.55-nuvola.position.x)*.08;nuvola.position.y+=(meta.y+Math.sin(t*2.6)*.3-nuvola.position.y)*.1;nuvola.scale.lerp(d.scale.setScalar(meta.k),.1);
+  const ora=performance.now();if(temporale&&ora%900<60)fineLampo=ora+250;
+  for(const p of gente)if(p.g.visible){const f=t*7+p.i*2;p.g.position.set(p.x+Math.sin(t*1.6+p.i*2)*.22,p.y+Math.abs(Math.sin(f))*.1,p.g.position.z);p.gambe[0].rotation.x=Math.sin(f)*.6;p.gambe[1].rotation.x=-Math.sin(f)*.6;p.braccia[0].rotation.z=-2.5+Math.sin(f)*.45;p.braccia[1].rotation.z=2.5-Math.sin(f)*.45}
+  for(const[o,da]of[[frana,daFrana],[valanga,daValanga]])if(o.visible)o.geometry.setDrawRange(0,Math.ceil(60*Math.min(1,(ora-da)/1400))*96);
+  const passa=ora<fineTempo;if(passa){const k=1-(fineTempo-ora)/2400;sole.position.set(-10.8+k*21,4.9+Math.sin(k*3.14)*3,-3)}else sole.position.set(-10.8,4.9,-3);
   lampo.visible=performance.now()<fineLampo;lampo.position.set(nuvola.position.x,nuvola.position.y-.9,.9);
   vap.visible=raggio.visible=performance.now()<fineSole;
   for(let i=0;i<30;i++){const f=(t*.35+i/30)%1;d.position.set(-9.2+(i*1.7)%5,.3+f*5.6,-3+(i*2.3)%7);d.rotation.set(0,0,0);d.scale.setScalar((1-f*.6)*forzaVap);d.updateMatrix();vap.setMatrixAt(i,d.matrix)}vap.instanceMatrix.needsUpdate=true;
-  for(let i=0;i<22;i++){const x=5.2-((t*1.3+i*.4)%8.8),z=riv(x)+(i%3-1)*.2;d.position.set(x,H(x,z)+.09,z);d.rotation.set(0,0,0);d.scale.setScalar(1);d.updateMatrix();corre.setMatrixAt(i,d.matrix);
-   d.position.set(W-((t*.9+i*.91)%(W*2)),-2.45-(i%4)*.22,D+.1);d.updateMatrix();corre.setMatrixAt(22+i,d.matrix)}corre.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<22;i++){const x=5.2-((t*1.3+i*.4)%8.8),z=riv(x)+(i%3-1)*.2;const coperto=(frana.visible||valanga.visible)&&sottoColata(x,z);d.position.set(x,H(x,z)+.09,z);d.rotation.set(0,0,0);d.scale.setScalar(coperto?0:1);d.updateMatrix();corre.setMatrixAt(i,d.matrix);
+   d.position.set(W-((t*.9+i*.91)%(W*2)),-2.45-(i%4)*.22,D+.1);d.scale.setScalar(asciutto?0:1);d.updateMatrix();corre.setMatrixAt(22+i,d.matrix)}corre.instanceMatrix.needsUpdate=true;
   onde.position.y=Math.sin(t*2.2)*.05;onde.position.x=Math.sin(t*1.7)*.35;sole.scale.setScalar(1+Math.sin(t*4)*.12);fuoco.children.forEach((f,i)=>f.scale.set(1,.8+Math.abs(Math.sin(t*9+i))*.55,1));
-  const piove=performance.now()<finePioggia;piog.visible=piove&&cade===piog;neve.visible=piove&&cade===neve;
+  const tanta=temporale||pioveTempo&&passa,piove=tanta||performance.now()<finePioggia;if(tanta){xp=-1;cade=piog}piog.visible=piove&&cade===piog;neve.visible=piove&&cade===neve;
   if(piove){for(let i=0;i<60;i++){const f=(t*1.4+i*.137)%1,x=xp+(i*.71)%3-1.5,z=(i*1.13)%3-1.5;d.position.set(x,YN[1]-f*(YN[1]-H(x,z)),z);d.scale.setScalar(1);d.rotation.set(0,0,cade===piog?.15:0);d.updateMatrix();cade.setMatrixAt(i,d.matrix)}cade.instanceMatrix.needsUpdate=true}
   R.render(sc,cam)}
  R.setAnimationLoop(fotogramma);
  const v=new THREE.Vector3(),sull=(x,y,z)=>{v.set(x,y,z).project(cam);return[(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]};
- const mossi=new Set([sc,nuvola,sole,onde,raggio,lampo,fuoco,...fuoco.children]);
+ const mossi=new Set([sc,corre,nuvola,sole,onde,raggio,lampo,fuoco,...fuoco.children,frana,valanga,piena]);/**/
+ for(const p of gente)p.g.traverse(o=>mossi.add(o));
  sc.traverse(o=>{if(!mossi.has(o)){o.updateMatrix();o.matrixAutoUpdate=false}});
- const nascosti=[piena,strada,piog,neve,vap,raggio,lampo];nascosti.forEach(o=>o.visible=true);
+ const nascosti=[piena,strada,piog,neve,vap,raggio,lampo,frana,valanga,sale,largo,...gente.map(p=>p.g)];nascosti.forEach(o=>o.visible=true);
  const compilato=R.compileAsync(sc,cam).then(()=>nascosti.forEach(o=>o.visible=false));
  document.addEventListener('visibilitychange',()=>R.setAnimationLoop(document.hidden?null:fotogramma));
  return{
   compilato,
   lampo(){fineLampo=performance.now()+600},
   sole(){fineSole=performance.now()+1500},
-  stato(s,dv,sb,g,l,err){meta={x:XN[dv],y:YN[dv],k:liv===0?(s.cielo?.85+Math.min(s.cielo,14)/18:.55):1.2+Math.min(s.cielo,30)/75};const G=l.goal;
-   colora(G.campo?Math.min(1,s.campo/G.campo):g===1&&liv>0?Math.max(0,1-s.cielo/(G.cielo||1)*.9):.8,s.neve?5.6-Math.min(s.neve,10)*.22:99);crepe.visible=G.campo?s.campo<G.campo/2:g===1&&liv>0&&s.cielo>(G.cielo||99)*.6;
-   fuoco.visible=g===4&&!!G.bosco&&s.bosco<G.bosco;fuoco.scale.y=1;fuoco.position.y=G.bosco?-s.bosco/G.bosco*.5:0;
-   
-   strada.visible=g===5;strada.material.color.setHex(sb?0xe9c66b:0x555a63);falda.color.setHex(s.sotto?0x2a86d8:0x5f93c4);falda.emissive.setHex(s.sotto?0x0b2a4a:0);
-   piena.visible=err==='e1'&&s.cielo<=(G.cielo||99);mn.color.setHex(err==='e2'||g===4||s.cielo>=l.cap?0x666d84:0xffffff);
-   forzaVap=g===3?.6:1;document.body.style.background=sfondo(g===1&&liv>0&&s.cielo>(G.cielo||99)/2?1:g===1?0:g);R.shadowMap.needsUpdate=true},
+  tempo(secco){fineTempo=performance.now()+2400;pioveTempo=secco;temporale=false},
+  stato(s,dv,sb,g,l,gr,ev){meta={x:XN[dv],y:YN[dv],k:liv===0?(s.cielo?.85+Math.min(s.cielo,14)/18:.55):1.2+Math.min(s.cielo,30)/75};const G=l.goal;
+   meta.k=Math.min(meta.k,1.45);temporale=ev==='temporale';if(temporale){meta.x=-1.2;meta.y=6.6;meta.k=1.5}
+   const secca=gr.cielo,acqua=Math.max(gr.campo,gr.casa,gr.sotto,ev==='temporale'||ev==='asfalto'?3:0);
+   colora(secca?secca>1?0:.25:G.campo?Math.min(1,s.campo/G.campo):g===1&&liv>0?Math.max(0,1-s.cielo/(G.cielo||1)*.9):.8,s.neve?5.6-Math.min(s.neve,10)*.22:99,secca>1,gr.neve>1||gr.bosco>1);
+   crepe.visible=!acqua&&(secca>1||(G.campo?s.campo<G.campo/2&&!secca:g===1&&liv>0&&s.cielo>(G.cielo||99)*.6));
+   fuoco.visible=secca>2||g===4&&!!G.bosco&&s.bosco<G.bosco;corre.visible=secca<2;fuoco.scale.y=1;fuoco.position.y=G.bosco?-s.bosco/G.bosco*.5:0;
+   strada.visible=g===5;strada.material.color.setHex(sb?0xe9c66b:0x555a63);
+   falda.color.setHex(ev==='acqua-salata'?0x5fb7a0:ev==='pozzo-secco'?0x9a7a55:s.sotto?0x2a86d8:0x5f93c4);falda.emissive.setHex(s.sotto&&!ev?0x0b2a4a:0);sale.visible=ev==='acqua-salata';asciutto=ev==='pozzo-secco';
+   piena.visible=acqua>0;piena.position.y=[0,.68,.82,1][acqua];piena.updateMatrix();largo.visible=ev==='fiume-esce';
+   if(gr.bosco>1&&!frana.visible)daFrana=performance.now();frana.visible=gr.bosco>1;
+   if(gr.neve>1&&!valanga.visible)daValanga=performance.now();valanga.visible=gr.neve>1;
+   const protesta=!temporale&&(Object.values(gr).some(x=>x>1)||!!ev);tabella.material=secca||ev==='pozzo-secco'||ev==='acqua-salata'?cartello:aiuto;for(const p of gente)p.g.visible=protesta;
+   mn.color.setHex(temporale?0x3d4459:secca?0xffffff:g===4||s.cielo>=l.cap?0x666d84:0xffffff);
+   forzaVap=g===3?.6:1;document.body.style.background=sfondo(ev==='temporale'?4:secca?1:g===1&&liv>0&&s.cielo>(G.cielo||99)/2?1:g===1?0:g);R.shadowMap.needsUpdate=true},
   pioggia(dv,m){xp=m==='sciogli'?-1:m==='avanti'?5:XN[dv];cade=dv===3&&m==='freddo'?neve:piog;finePioggia=performance.now()+900},
-  schermo(k,dv){const P={campo:[-1.6,-1.1,D],bosco:[3.6,-1.1,D],neve:[7.8,-1.1,D],sotto:[-3,-2.8,D],casa:[-1.6,-1.1,D]};return sull(...(k==='cielo'?[meta.x+1.9*meta.k+1.9,meta.y,0]:P[k]))}}}
+  schermo(k,dv){const P={campo:[-1.6,-1.1,D],bosco:[3.6,-1.1,D],neve:[7.8,-1.1,D],sotto:[-3,-2.8,D],casa:[-1.6,-1.1,D]};return sull(...(k==='cielo'?[meta.x+1.9*meta.k+2.9,meta.y,0]:P[k]))}}}
 </script>
 </html>
