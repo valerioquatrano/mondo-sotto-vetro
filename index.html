@@ -41,7 +41,7 @@ body:has(#scena:not([hidden])) :is(#basso,#posti,#avanzamento){visibility:hidden
 .vola{animation:vola 1.1s linear infinite alternate}@keyframes vola{to{transform:translate(26px,-20px)}}
 .fiocca{animation:fiocca 1.4s linear infinite}@keyframes fiocca{to{transform:translateY(80px)}}
 .via{animation:via 1.5s linear infinite}@keyframes via{to{transform:translateY(-330px)}}
-.parla .bocca{animation:bocca .22s infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes bocca{from{transform:scaleY(.5)}to{transform:scaleY(1.7)}}
+.parlando .parla .bocca{animation:bocca .22s infinite alternate}.parla .bocca{transform-box:fill-box;transform-origin:center}@keyframes bocca{from{transform:scaleY(.5)}to{transform:scaleY(1.7)}}
 #mare{position:fixed;left:50%;top:150px;transform:translateX(-50%);background:#fff;border:4px solid #2C2C2C;border-radius:20px;overflow:hidden;pointer-events:none;z-index:2}#mare[hidden]{display:none}#mare svg{display:block;width:100%}
 body:has(#mare:not([hidden])) #posti{visibility:hidden}
 #buffo{position:fixed;bottom:-4px;width:130px;height:190px;pointer-events:none;z-index:1}
@@ -121,9 +121,9 @@ function disegnoMare(si){const M=$('mare');if(!si){M.hidden=true;return}
  <path d="M558 72V36H624V72Z" fill="#F3E3C3" stroke="#2C2C2C" stroke-width="4"/><path d="M550 38L591 8L632 38Z" fill="#d94b34" stroke="#2C2C2C" stroke-width="4"/>
  <path class="vola" d="M501 30V-18M481 2L501 -22L521 2" fill="none" stroke="#CC1BA8" stroke-width="16" stroke-linecap="round"/>
  <g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0"><path d="M120 300h80l-20 -16M200 300l-20 16M230 355h80l-20 -16M310 355l-20 16"/>${muovi('opacity',0,1)}</g><g fill="#fff" opacity="0">${[[495,190],[501,250],[494,310],[500,355],[400,370],[245,392],[215,240]].map(([x,y])=>`<rect x="${x}" y="${y}" width="9" height="9" transform="rotate(45 ${x} ${y})"/>`).join('')}<animate attributeName="opacity" from="0" to="1" begin="2.4s" dur=".8s" fill="freeze"/></g></svg>`;M.style.width=Math.min(560,innerWidth*.92,($('basso').offsetTop-164)*1.33)+'px';M.hidden=false}
-function dici(id,tipo){molla();F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}zittaBuffo();
+function dici(id,tipo){molla();F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}SC.classList.remove('parlando');zittaBuffo();
  if(muto)return attesa(1600);
- return new Promise(ok=>{const a=new Audio('voci/acq-'+id+'.mp3');voce=a;piano(.15);a.onpause=()=>piano(1);a.onended=()=>{piano(1);ok()};a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
+ return new Promise(ok=>{const a=new Audio('voci/acq-'+id+'.mp3');voce=a;piano(.15);const bocca=si=>SC.classList.toggle('parlando',si&&voce===a); /* la bocca si muove solo mentre la voce suona */a.onplaying=()=>bocca(true);a.onwaiting=()=>bocca(false);a.onpause=()=>{SC.classList.remove('parlando');piano(1)};a.onended=()=>{bocca(false);piano(1);ok()};a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
 /* la casetta per tornare alla griglia la mette ej.js */
 /* ---- livelli: GOALS = tocchi minimi di ogni livello ---- */
 const POSTI=['mare','campo','bosco','monte'],NOMI={cielo:'Nuvola',campo:'Campo',bosco:'Bosco',neve:'Montagna',sotto:'Sotto terra',casa:'Paese'};
