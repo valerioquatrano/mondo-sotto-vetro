@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Verdana,sans-serif;us
 .posto b{width:12px;height:12px;border-radius:50%;border:2px solid #0b4fb8;background:#fff}.posto b.p{background:#1E6BFF}.posto b.x{background:#e0433a;border-color:#8d0e14}
 #clessidra{background:#FFF2CC}
 .posto.ok{background:#d7f7cf;border-color:#1c7a1c}.posto.troppo{background:#ffd5d5;border-color:#c0141c}
-.luce{animation:luce .8s infinite alternate}
+.luce{animation:luce .8s infinite alternate}.btn.luce{border-color:#FFC300;outline:4px solid #FFC300}
 @keyframes luce{from{box-shadow:0 0 0 0 #FFC300}to{box-shadow:0 0 22px 10px #FFC300}}
 #velo,#scena{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:5}
 #velo{background:#0007}#scena{background:#13263f;z-index:4}
@@ -41,7 +41,7 @@ body:has(#scena:not([hidden])) :is(#basso,#posti,#avanzamento){visibility:hidden
 .vola{animation:vola 1.1s linear infinite alternate}@keyframes vola{to{transform:translate(26px,-20px)}}
 .fiocca{animation:fiocca 1.4s linear infinite}@keyframes fiocca{to{transform:translateY(80px)}}
 .via{animation:via 1.5s linear infinite}@keyframes via{to{transform:translateY(-330px)}}
-.parlando .parla .bocca{animation:bocca .22s infinite alternate}.parla .bocca{transform-box:fill-box;transform-origin:center}@keyframes bocca{from{transform:scaleY(.5)}to{transform:scaleY(1.7)}}
+.parla .bocca{transform-box:fill-box;transform-origin:center}
 #mare{position:fixed;left:50%;top:150px;transform:translateX(-50%);background:#fff;border:4px solid #2C2C2C;border-radius:20px;overflow:hidden;pointer-events:none;z-index:2}#mare[hidden]{display:none}#mare svg{display:block;width:100%}
 body:has(#mare:not([hidden])) #posti{visibility:hidden}
 #buffo{position:fixed;bottom:-4px;width:130px;height:190px;pointer-events:none;z-index:1}
@@ -59,14 +59,14 @@ const FRASI={
  i1:'Ciao, sono Einstein! Guarda questa pozzanghera.',i2:'Il sole la scalda e l\'acqua sparisce.',i3:'Ma non è persa: è salita in cielo.',
  i4:'Poi ricade: pioggia e neve.',i5:'L\'acqua gira sempre. Si chiama ciclo.',i6:'Nel tuo mondo ci sono cento gocce.',
  t1:'Il sole scalda il mare.',t2:'L\'acqua sale e fa la nuvola.',t3:'Senza nuvola niente pioggia: riempi i cerchi.',t4:'Adesso tocca a te. Premi il tasto Sole.',
- c1:'Tocca il sole: riempi i cerchi della nuvola.',c2:'Usa Sole e Sole forte: riempi i cerchi.',
- v1:'Premi Vento fino a bagnare il campo.',
- n1:'Porta la nuvola sul monte, poi premi Freddo.',n2:'Premi Sciogli: la neve bagna il campo.',n3:'Riempi il campo e la montagna.',
- f1:'Porta la nuvola sul bosco, poi premi Freddo.',f2:'Riempi i cerchi del bosco e del campo.',f3:'Riempi bosco, campo e montagna.',
- s1:'Premi Sabbia, poi Freddo sopra il campo.',s2:'Premi Pozzo: dai acqua al paese.',s3:'Riempi i cerchi sotto terra e in paese.',s4:'Riempi sotto terra e nel bosco.',s5:'Riempi paese, sotto terra e montagna.',
+ c1:'Riempi i cerchi della nuvola.',c2:'Riempi tutti i cerchi della nuvola.',
+ v1:'Porta la pioggia sul campo.',
+ n1:'Porta la neve sulla montagna.',n2:'La neve deve bagnare il campo.',n3:'Riempi il campo e la montagna.',
+ f1:'Il bosco brucia: serve la pioggia.',f2:'Riempi i cerchi del bosco e del campo.',f3:'Riempi bosco, campo e montagna.',
+ s1:'Porta l\'acqua sotto terra.',s2:'Il paese ha sete di acqua.',s3:'Riempi i cerchi sotto terra e in paese.',s4:'Riempi sotto terra e nel bosco.',s5:'Riempi paese, sotto terra e montagna.',
  ok:'Bravo! Hai fatto bene.',
  e5:'Impossibile: la nuvola è vuota.',e6:'Impossibile: non c\'è più neve.',e7:'Impossibile: c\'è il vetro.',
- 'x-siccita1':'Tanto sole e niente pioggia.','x-siccita':'Non piove! L\'orto è secco!','x-temporale':'Che temporale! Tutti in casa!',
+ 'x-siccita1':'Troppo Sole: così arriva la siccità.','x-siccita':'Siccità! Non piove e l\'orto secca!','x-temporale':'Che temporale! Tutti in casa!',
  'x-alluvione1':'Si formano grandi pozzanghere.','x-alluvione':'Aiuto! Le case sono allagate!',
  'x-fiume1':'Il fiume diventa molto alto.','x-fiume':'Il fiume è uscito fuori!',
  'x-frana1':'La terra è tutta inzuppata.','x-frana':'Troppa pioggia! Il fango scende giù!',
@@ -86,7 +86,10 @@ const FRASI={
  'x-p-pozzo':'Senza acqua non puoi bere né lavarti.','x-e-pozzo':'Tira su poca acqua, senza buttarla.',
  'x-p-salata':'L\'acqua salata non si può bere.','x-e-salata':'Tira poca acqua: il mare entra meno.',
  'x-clessidra':'Premi la clessidra.','x-passa':'Il tempo passa: la natura si riprende.',
- l1a:'Con la lente vedi le particelle dell\'acqua.',l1b:'Il sole le fa correre e scappare via.',l1c:'Sono diventate vapore, che non si vede.',
+ 'q-sole':'Premi il Sole: l\'acqua sale.','q-sole3':'Premi Sole forte: sale tanta acqua.','q-destra':'Premi il Vento a destra.','q-sinistra':'Premi il Vento a sinistra.',
+ 'q-freddo':'Premi Freddo: la nuvola lascia acqua.','q-sciogli':'Premi Sciogli: la neve diventa acqua.','q-sabbia':'Premi Sabbia: la terra beve l\'acqua.','q-asfalto':'Premi il tasto Asfalto.',
+ 'q-pozzo':'Premi Pozzo: porta acqua in paese.','q-rifai':'Rifacciamo questo livello.',
+ l1a:'L\'acqua è fatta di particelle piccolissime.',l1b:'Il sole le fa correre e scappare via.',l1c:'Sono diventate vapore, che non si vede.',
  l2a:'In alto fa freddo. Il vapore si stringe.',l2b:'Nascono goccioline: ecco la nuvola.',l2c:'Contro la montagna la nuvola sale e piove.',
  l3a:'Con tanto freddo le particelle si muovono pochissimo.',l3b:'Si mettono in fila: ecco il ghiaccio.',l3c:'La neve è acqua messa da parte.',
  l4a:'La pioggia toglie calore al fuoco.',l4b:'Senza calore il fuoco si spegne.',l4c:'Troppa pioggia invece allaga le case.',
@@ -121,9 +124,18 @@ function disegnoMare(si){const M=$('mare');if(!si){M.hidden=true;return}
  <path d="M558 72V36H624V72Z" fill="#F3E3C3" stroke="#2C2C2C" stroke-width="4"/><path d="M550 38L591 8L632 38Z" fill="#d94b34" stroke="#2C2C2C" stroke-width="4"/>
  <path class="vola" d="M501 30V-18M481 2L501 -22L521 2" fill="none" stroke="#CC1BA8" stroke-width="16" stroke-linecap="round"/>
  <g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0"><path d="M120 300h80l-20 -16M200 300l-20 16M230 355h80l-20 -16M310 355l-20 16"/>${muovi('opacity',0,1)}</g><g fill="#fff" opacity="0">${[[495,190],[501,250],[494,310],[500,355],[400,370],[245,392],[215,240]].map(([x,y])=>`<rect x="${x}" y="${y}" width="9" height="9" transform="rotate(45 ${x} ${y})"/>`).join('')}<animate attributeName="opacity" from="0" to="1" begin="2.4s" dur=".8s" fill="freeze"/></g></svg>`;M.style.width=Math.min(560,innerWidth*.92,($('basso').offsetTop-164)*1.33)+'px';M.hidden=false}
+/* labbra di Einstein: la bocca legge il volume della voce che sta suonando, mai il tempo */
+const BUF={};let voceAn=null;
+function suonaVoce(url){ac=ac||new AudioContext();const v={paused:false,ended:false,sorg:null,pause(){if(this.paused||this.ended)return;this.paused=true;voceAn=null;this.sorg&&this.sorg.stop();this.onpause&&this.onpause()}};
+ BUF[url]=BUF[url]||fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b));
+ BUF[url].then(b=>{if(v.paused)return;ac.resume();const src=ac.createBufferSource(),an=ac.createAnalyser();an.fftSize=1024;src.buffer=b;src.connect(an);an.connect(ac.destination);v.sorg=src;voceAn=an;src.onended=()=>{if(v.paused)return;v.ended=true;if(voceAn===an)voceAn=null;v.onended&&v.onended()};src.start()},()=>{delete BUF[url];v.ended=true;v.onerror&&v.onerror()});
+ return v}
+function apertura(){if(!voceAn)return 0;const d=new Float32Array(voceAn.fftSize);voceAn.getFloatTimeDomainData(d);return Math.max(0,Math.min(1,(Math.sqrt(d.reduce((t,x)=>t+x*x,0)/d.length)-.015)*8))}
+(function labbra(){const a=apertura();document.querySelectorAll('#scena .parla .bocca').forEach(e=>e.style.transform=voceAn?'scaleY('+(.5+a*1.2).toFixed(2)+')':'');requestAnimationFrame(labbra)})();
+window.__labiale={bocca:apertura,visibile:()=>!SC.hidden&&!!SC.querySelector('.parla .bocca'),prova:()=>{ac=ac||new AudioContext();V.hidden=true;intro(giro)}};
 function dici(id,tipo){molla();F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}SC.classList.remove('parlando');zittaBuffo();
  if(muto)return attesa(1600);
- return new Promise(ok=>{const a=new Audio('voci/acq-'+id+'.mp3');voce=a;piano(.15);const bocca=si=>SC.classList.toggle('parlando',si&&voce===a); /* la bocca si muove solo mentre la voce suona */a.onplaying=()=>bocca(true);a.onwaiting=()=>bocca(false);a.onpause=()=>{SC.classList.remove('parlando');piano(1)};a.onended=()=>{bocca(false);piano(1);ok()};a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
+ return new Promise(ok=>{const a=suonaVoce('voci/acq-'+id+'.mp3');voce=a;piano(.15);a.onpause=()=>{piano(1);muto&&attesa(1200).then(ok)};a.onended=()=>{piano(1);ok()};a.onerror=()=>attesa(1800).then(ok)})}
 /* la casetta per tornare alla griglia la mette ej.js */
 /* ---- livelli: GOALS = tocchi minimi di ogni livello ---- */
 const POSTI=['mare','campo','bosco','monte'],NOMI={cielo:'Nuvola',campo:'Campo',bosco:'Bosco',neve:'Montagna',sotto:'Sotto terra',casa:'Paese'};
@@ -138,10 +150,10 @@ const LIVELLI=[
 const GOALS={1:[10,12,10,11,13],2:[11,13,19,15,19],3:[13,19,10,23,22],4:[14,18,24,22,24],5:[14,10,22,27,32]};
 const LEZ={'1-5':1,'2-5':1,'3-5':1,'4-5':1,'5-5':1};
 const N=25;
-let liv=0,S=null,dove=0,sabbia=false,bloccato=true,evento=null,pozzate=0,tocchi=0,detta=false;
+let liv=0,S=null,dove=0,sabbia=false,bloccato=true,evento=null,pozzate=0,tocchi=0;
 try{liv=Math.min(+localStorage.getItem('acqua-liv')||0,N-1)}catch(e){}
 const giornoDi=i=>i/5|0,livello=()=>LIVELLI[giornoDi(liv)][liv%5];
-function nuovoStato(){const l=livello();S={mare:100,cielo:0,campo:0,bosco:0,neve:0,sotto:0,casa:0};for(const k in l.start){S[k]=l.start[k];S.mare-=l.start[k]}dove=0;sabbia=false;evento=null;pompata=false;pozzate=0;detta=false}
+function nuovoStato(){const l=livello();S={mare:100,cielo:0,campo:0,bosco:0,neve:0,sotto:0,casa:0};for(const k in l.start){S[k]=l.start[k];S.mare-=l.start[k]}dove=0;sabbia=false;evento=null;pompata=false;pozzate=0}
 const strumentiDi=()=>{const g=giornoDi(liv)+1,l=livello(),a=[...DAY[g]];if(l.forte)a.splice(1,0,'sole3');return a};
 /* ---- estremi: solo effetti veri, uno per riga della skill ciclo-acqua (references/scenari.md) ---- */
 const ESTREMI={siccita:['x-siccita1','x-siccita','x-incendio'],temporale:['x-temporale'],alluvione:['x-alluvione1','x-alluvione'],'fiume-esce':['x-fiume1','x-fiume'],
@@ -190,13 +202,37 @@ const SABBIA=['Sabbia','<path d="M6 52Q32 6 58 52Z" fill="#E9C66B" stroke="#2C2C
 const TAPPA=[['mare','Mare','#1E6BFF'],['cielo','Cielo','#3f9bd8'],['neve','Neve','#7c88ab'],['campo','Campo','#2e8b46'],['bosco','Bosco','#1f5f30'],['sotto','Sotto','#8B5A30'],['casa','Paese','#c0562f']];
 function quanti(){const g=giornoDi(Math.min(liv,N-1));$('avanzamento').innerHTML='Giorno '+(g+1)+'/5 '+[0,1,2,3,4].map(i=>`<i class="${g*5+i<liv?'fatto':g*5+i===liv?'ora':''}"></i>`).join('')}
 function barra(){return `<div id="gocce">100 gocce<div id="bar">${TAPPA.filter(([k])=>S[k]).map(([k,n,c])=>`<div title="${n}" style="width:${S[k]}%;min-width:30px;background:${c}">${S[k]}</div>`).join('')}</div></div>`}
-function comandi(){const s=strumentiDi();$('basso').innerHTML=s.map(m=>{const [n,p]=m==='terreno'?(sabbia?ICO.terreno:SABBIA):ICO[m];return `<button class="btn" data-m="${m}"><svg viewBox="0 0 64 64">${p}</svg>${n}</button>`}).join('')+(liv?`<button class="btn" id="lentina"><svg viewBox="0 0 64 64"><circle cx="27" cy="27" r="18" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="6"/><path d="M41 41l16 16" stroke="#2C2C2C" stroke-width="9" stroke-linecap="round"/></svg>Lente</button>`:'')+(serveClessidra()?`<button class="btn luce" id="clessidra"${racconto?' hidden':''}><svg viewBox="0 0 64 64"><path d="M16 6h32M16 58h32" stroke="#2C2C2C" stroke-width="6" stroke-linecap="round"/><path d="M20 8c0 16 12 16 12 24S20 40 20 56h24c0-16-12-16-12-24S44 24 44 8Z" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="4" stroke-linejoin="round"/><path d="M25 54q7-12 14 0ZM25 17h14l-7 9Z" fill="#E9A21E"/></svg>Clessidra</button>`:'')+barra()}
+function comandi(){const s=strumentiDi();$('basso').innerHTML=s.map(m=>{const [n,p]=m==='terreno'?(sabbia?ICO.terreno:SABBIA):ICO[m];return `<button class="btn" data-m="${m}"><svg viewBox="0 0 64 64">${p}</svg>${n}</button>`}).join('')+(serveClessidra()?`<button class="btn" id="clessidra"${racconto?' hidden':''}><svg viewBox="0 0 64 64"><path d="M16 6h32M16 58h32" stroke="#2C2C2C" stroke-width="6" stroke-linecap="round"/><path d="M20 8c0 16 12 16 12 24S20 40 20 56h24c0-16-12-16-12-24S44 24 44 8Z" fill="#BFE8FF" stroke="#2C2C2C" stroke-width="4" stroke-linejoin="round"/><path d="M25 54q7-12 14 0ZM25 17h14l-7 9Z" fill="#E9A21E"/></svg>Clessidra</button>`:'')+barra()}
 function posti(){const g=livello().goal;$('posti').innerHTML=Object.entries(g).map(([k,n])=>`<div class="posto ${S[k]===n?'ok':S[k]>n?'troppo':''}" data-k="${k}" style="--col:${Math.min(n,7)}">${figura(k)}${NOMI[k]}<div>${'<b class="p"></b>'.repeat(Math.min(S[k],n))+'<b></b>'.repeat(Math.max(0,n-S[k]))+'<b class="x"></b>'.repeat(Math.min(7,Math.max(0,S[k]-n)))}</div></div>`).join('');metti()}
 function metti(){if(!mondo)return;const giu=$('basso').getBoundingClientRect().top,[tx,ty]=mondo.schermo('tubo',dove),messi=[[tx,(ty+giu)/2,12,(giu-ty)/2]]; /* i riquadri stanno sopra i tasti e non coprono il tubo del pozzo */
   for(const e of $('posti').children){let[x,y]=mondo.schermo(e.dataset.k,dove);const w=e.offsetWidth/2,h=e.offsetHeight/2;x=Math.max(w+6,Math.min(innerWidth-w-6,x));y=Math.max(150+h,Math.min(giu-6-h,y));
   const libero=(x,y)=>x>=w+6&&x<=innerWidth-w-6&&!messi.some(([a,b,wa,ha])=>Math.abs(x-a)<w+wa+2&&Math.abs(y-b)<h+ha+2);
   if(!libero(x,y)){let meglio=null;for(const dy of[0,h*2+6,-h*2-6])for(let dx=-400;dx<=400;dx+=8){const u=x+dx,v=Math.max(150+h,Math.min(giu-6-h,y+dy)),d=Math.abs(dx)+Math.abs(v-y)*2;if(libero(u,v)&&(!meglio||d<meglio[0]))meglio=[d,u,v]}if(meglio)[,x,y]=meglio}messi.push([x,y,w,h]);e.style.left=x+'px';e.style.top=y+'px'}}
-function ridisegna(){comandi();liv===0&&$('basso').querySelector('[data-m=sole]')?.classList.add('luce');posti();mondo&&mondo.stato(S,dove,sabbia,giornoDi(liv)+1,livello(),gradini(),evento||(esondato&&gradino('campo')?'fiume-esce':null));metti();const g=livello().goal;arde=giornoDi(liv)===3&&!!g.bosco&&S.bosco<g.bosco;if(rogo)arde&&!muto?rogo.play().catch(()=>{}):rogo.pause()}
+function ridisegna(){comandi();accendi();posti();mondo&&mondo.stato(S,dove,sabbia,giornoDi(liv)+1,livello(),gradini(),evento||(esondato&&gradino('campo')?'fiume-esce':null));metti();const g=livello().goal;arde=giornoDi(liv)===3&&!!g.bosco&&S.bosco<g.bosco;if(rogo)arde&&!muto?rogo.play().catch(()=>{}):rogo.pause()}
+/* ---- la guida: il bambino sa sempre che cosa premere (Valerio 26/12/2026: «Devi guidarlo il bambino») ---- */
+/* prima mossa della strada più corta fino ai cerchi pieni, senza far nascere guai nuovi */
+function strada(){const s0=S,d0=dove,sb0=sabbia,g0=gradini(),goal=Object.entries(livello().goal),vista=new Set;let coda=[{s:s0,d:d0,sb:sb0,prima:null}],trovata=null;
+ const chiave=(s,d,sb)=>Object.values(s).join()+'|'+d+sb;vista.add(chiave(s0,d0,sb0));
+ while(coda.length&&!trovata&&vista.size<60000){const poi=[];
+  for(const n of coda){for(const m of [...strumentiDi()].sort((a,b)=>(b==='terreno'&&!n.sb)-(a==='terreno'&&!n.sb))){S=n.s;dove=n.d;sabbia=n.sb;
+    if(m==='indietro'&&dove===0||m==='avanti'&&dove===3&&giornoDi(liv)!==1)continue;
+    const r=mossa(m);if(r.ev||r.s.cielo-limite('cielo')>=14||Object.entries(gradini(r.s)).some(([k,v])=>v>g0[k]))continue;
+    const k=chiave(r.s,r.d,r.sb);if(vista.has(k))continue;vista.add(k);const nuovo={s:r.s,d:r.d,sb:r.sb,prima:n.prima||m};
+    if(goal.every(([a,b])=>r.s[a]===b)){trovata=nuovo.prima;break}poi.push(nuovo)}
+   if(trovata)break}
+  coda=poi}
+ S=s0;dove=d0;sabbia=sb0;return trovata}
+function prossima(){if(serveClessidra())return'clessidra';return strada()||'rifai'}
+const fraseGuida=m=>m==='clessidra'?'x-clessidra':m==='avanti'?'q-destra':m==='indietro'?'q-sinistra':m==='terreno'?(sabbia?'q-asfalto':'q-sabbia'):'q-'+m;
+let detta=null,passo=0;
+function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(racconto||vinto())return;const m=prossima();
+ $('basso').querySelector(m==='clessidra'?'#clessidra':`[data-m=${m}]`)?.classList.add('luce')}
+/* aspetta che la frase di adesso finisca, poi dice il tasto; non ripete finché il tasto è lo stesso */
+async function guida(){const mio=giro,io=++passo;
+ do{await attesa(250);if(mio!==giro||io!==passo)return}while(voce&&!voce.paused&&!voce.ended);
+ if(bloccato||racconto||vinto())return;accendi();const m=prossima(),id=fraseGuida(m);if(m===detta&&m!=='rifai')return;detta=m;
+ if(m==='rifai'){bloccato=true;await dici(id);if(mio!==giro)return;return gioca()}
+ dici(id)}
 /* ---- un tocco ---- */
 let finoEvento=null,esondato=false;
 function succede(id){clearTimeout(finoEvento);evento=id;finoEvento=setTimeout(()=>{evento=null;bloccato||ridisegna()},11000)}
@@ -213,21 +249,21 @@ async function protesta(id,grado){const frasi=ESTREMI[id],fr=id==='temporale'?fr
  if(id==='acqua-salata')ids.splice(1,0,['x-p-mare','no']);
  if(id==='pozzo-secco'||id==='acqua-salata')ids.push(['x-ricarica']);
  racconto=perche?io:0;clessidraVisibile();
+ if(racconto)$('basso').querySelectorAll('.btn.luce:not(#clessidra)').forEach(b=>b.classList.remove('luce'));
  const intero=await frasiIntere(ids,mio);
  if(racconto===io){racconto=0;clessidraVisibile()}
- if(intero&&io===racconti&&id!=='pozzo-secco'&&id!=='acqua-salata'&&serveClessidra()&&!detta){detta=true;await attesa(300);if(mio===giro&&io===racconti&&!bloccato)dici('x-clessidra')}}
+ if(intero&&io===racconti&&mio===giro&&!bloccato){detta=null;guida()}}
 function suonoEstremo(id){if(id==='temporale'){ef('tuono',.6);ef('alluvione',.4)}else if(['alluvione','fiume-esce','asfalto'].includes(id))ef('alluvione',.45);else if(id==='siccita')ef('sole',.7);else if(id==='frana')ef('terreno',.8);else if(id==='valanga')ef('neve',.8);else ef('pozzo',.6)}
 async function vintoOra(mio){bloccato=true;festa();await dici('ok','si');if(mio!==giro)return;fineLivello(mio)}
 async function clessidra(){const mio=giro;bloccato=true;zittaBuffo();clearTimeout(finoEvento);evento=null;const secco=gradino('cielo')>0;
- mondo&&mondo.tempo(secco);ef(secco?'pioggia':'vento',.5);await dici('x-passa');if(mio!==giro)return;passaTempo();detta=false;bloccato=false;ridisegna();if(vinto())return vintoOra(mio);dici(livello().frase)}
+ mondo&&mondo.tempo(secco);ef(secco?'pioggia':'vento',.5);await dici('x-passa');if(mio!==giro)return;passaTempo();detta=null;bloccato=false;ridisegna();if(vinto())return vintoOra(mio);dici(livello().frase);guida()}
 $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled||bloccato)return;tocchi++;
  if(b.id==='clessidra')return clessidra();
- if(b.id==='lentina'){const n=giornoDi(liv)+1,[id,dis]=LEZIONI[n][0];bloccato=true;zittaBuffo();mostra(dis());SC.insertAdjacentHTML('beforeend','<button class="luce" id="dopo">Avanti ▶</button>');dici(id);const mio2=giro;$('dopo').onclick=()=>{if(mio2!==giro)return;voce&&voce.pause();SC.hidden=true;bloccato=false;dici(livello().frase)};return}
- const m=b.dataset.m;if(m==='indietro'&&dove===0||m==='avanti'&&dove===3&&giornoDi(liv)!==1){dici('e7');return}
+ const m=b.dataset.m;if(m==='indietro'&&dove===0||m==='avanti'&&dove===3&&giornoDi(liv)!==1){dici('e7');detta=null;guida();return}
  const mio=giro,prima=gradini(),r=mossa(m);
  const fermo=!Object.keys(S).some(k=>S[k]!==r.s[k]);
  if(m==='pozzo'&&fermo&&!S.sotto){const id=pozzoVuoto();succede(id);ridisegna();suonoEstremo(id);protesta(id,2);return}
- if(['freddo','sciogli'].includes(m)&&fermo){dici(m==='freddo'?'e5':'e6');return}
+ if(['freddo','sciogli'].includes(m)&&fermo){dici(m==='freddo'?'e5':'e6');detta=null;guida();return}
  if(r.s.casa>S.casa)pompata=m==='pozzo';SUONI[m]();if(m.startsWith('sole'))mondo.sole();
  const pio=m==='freddo'||m==='avanti'&&r.s.campo>S.campo||m==='sciogli';S=r.s;dove=r.d;sabbia=r.sb;
  let nuovo=null,grado=0;
@@ -239,16 +275,16 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  if(pio&&m==='freddo'&&giornoDi(liv)===3)mondo.lampo();
  if(pio)ef(m==='freddo'&&dove===3?'neve':giornoDi(liv)===3?'tuono':'pioggia',.45);
  if(vinto())return vintoOra(mio);
- if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}};
+ if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}else guida()};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
 function gioca(){giro++;racconto=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
- if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase)}
+ detta=null;if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase);guida()}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
 async function tutorial(mio){bloccato=true;const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce')};
  $('basso').querySelector('[data-m=sole]').classList.add('luce');mondo.sole();await dici('t1');if(mio!==giro)return;mondo.sole();
  const v=dici('t2');for(let i=0;i<3;i++){await attesa(650);if(mio!==giro)return;tocca()}await v;if(mio!==giro)return;
- await dici('t3');if(mio!==giro)return;await attesa(500);nuovoStato();ridisegna();$('basso').querySelector('[data-m=sole]').classList.add('luce');bloccato=false;dici('t4')}
+ await dici('t3');if(mio!==giro)return;await attesa(500);nuovoStato();ridisegna();$('basso').querySelector('[data-m=sole]').classList.add('luce');bloccato=false;detta='sole';dici('t4')}
 /* ---- la lente: fine di ogni giorno ---- */
 const mol=(x,y,a,cl='mol',d=0)=>`<g class="${cl}" style="animation-delay:${d}s">${[-52,52].map(q=>`<circle cx="${x+22*Math.cos((a+q)*Math.PI/180)}" cy="${y+22*Math.sin((a+q)*Math.PI/180)}" r="11" fill="#fff" stroke="${K}" stroke-width="3"/>`).join('')}<circle cx="${x}" cy="${y}" r="18" fill="#E0433A" stroke="${K}" stroke-width="3"/></g>`;
 const P=[[385,185],[480,160],[575,190],[350,265],[445,250],[540,270],[630,240],[385,350],[480,345],[575,365],[640,325],[475,425]];
@@ -315,7 +351,7 @@ function buffo(){clearTimeout(timer);timer=setTimeout(()=>{if(!V.hidden||!SC.hid
  if(!muto){parlaBuffo=new Audio('voci/acq-d-'+n+'.mp3');parlaBuffo.play().catch(()=>{})}},30000+Math.random()*15000)}
 /* ---- comandi ---- */
 const icona=()=>$('muto').innerHTML='<svg viewBox="0 0 48 48" width="40" height="40"><path d="M6 18h9l12-10v32L15 30H6Z" fill="#FFC300" stroke="#2C2C2C" stroke-width="3"/>'+(muto?'<path d="M32 18l12 12m0-12L32 30" stroke="#c0141c" stroke-width="5"/>':'<path d="M33 16q8 8 0 16M38 11q13 13 0 26" fill="none" stroke="#2C2C2C" stroke-width="3"/>')+'</svg>';icona();
-$('muto').onclick=()=>{muto=!muto;if(muto){molla();voce&&voce.pause();zittaBuffo()}sottofondo(true);icona()};
+$('muto').onclick=()=>{muto=!muto;if(muto){molla();voce&&voce.pause();zittaBuffo()}sottofondo(true);icona();detta=null;guida()};
 $('stop').onclick=()=>{giro++;racconto=0;molla();bloccato=true;voce&&voce.pause();sottofondo(false);zittaBuffo();clearTimeout(timer);SC.hidden=true;F.textContent='';V.hidden=false;$('via').textContent='▶ Riprendi'};
 let serveIntro=liv===0||!localStorage.getItem('acqua-intro');
 $('via').onclick=async()=>{await pronto;ac=ac||new AudioContext();V.hidden=true;suonaMusica();sottofondo(true);
