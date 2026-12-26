@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Verdana,sans-serif;us
 #gocce{min-width:300px;background:#fff;border:4px solid #2C2C2C;border-radius:20px;padding:6px 14px;font:700 16px Verdana}
 #bar{display:flex;height:30px;margin-top:6px;border:3px solid #2C2C2C;border-radius:10px;overflow:hidden;color:#fff;line-height:30px;text-align:center}
 #bar div{flex-shrink:1;overflow:hidden;transition:width .4s}
-@media(max-height:740px){#basso{bottom:6px;gap:8px}.btn{font-size:15px;padding:2px 6px}.btn svg{width:36px;height:36px}#gocce{padding:2px 14px}#bar{height:20px;line-height:20px;margin-top:2px}.posto{padding:2px 6px}}
+@media(max-height:740px){#basso{bottom:6px;gap:8px}.btn{font-size:16px;padding:2px 6px}.btn svg{width:36px;height:36px}#gocce{padding:2px 14px}#bar{height:20px;line-height:20px;margin-top:2px}.posto{padding:2px 6px}}
 #posti{position:fixed;inset:0;pointer-events:none}
 .posto{position:absolute;transform:translate(-50%,-50%);background:#fff;border:3px solid #2C2C2C;border-radius:14px;padding:5px 8px;text-align:center;font:700 15px Verdana}
 .posto div{display:grid;grid-template-columns:repeat(var(--col),14px);gap:3px;justify-content:center;margin-top:3px}
@@ -107,7 +107,7 @@ const festa=()=>[523,659,784,1047].forEach((f,i)=>nota(f,.3,.12,i*.09));
 function suonaMusica(){if(!musica){musica=new Audio('suoni/musica.mp3');musica.loop=true;musica.volume=.045}if(!mare){mare=new Audio('suoni/sfx_mare.mp3');mare.loop=true;mare.volume=.03;rogo=new Audio('suoni/sfx_fuoco.mp3');rogo.loop=true;rogo.volume=.07}}
 const piano=k=>{musica&&(musica.volume=.045*k);mare&&(mare.volume=.03*k);rogo&&(rogo.volume=.07*k)};
 function sottofondo(si){for(const a of[musica,mare,rogo])a&&(si&&!muto&&(a!==rogo||arde)?a.play().catch(()=>{}):a.pause())}
-let molla=()=>{},racconto=0,racconti=0; /* racconto: quello che si sta dicendo su un guaio */
+let molla=()=>{},racconto=0,racconti=0,avviso=0; /* avviso: frase breve in rosa, si ascolta */ /* racconto: quello che si sta dicendo su un guaio */
 /* il mare entra nel pozzo: prima e dopo aver tirato su troppa acqua (mentre si racconta l'acqua salata) */
 function disegnoMare(si){const M=$('mare');if(!si){M.hidden=true;return}
  const muovi=(attr,a,b)=>`<animate attributeName="${attr}" from="${a}" to="${b}" begin="0.6s" dur="2.6s" fill="freeze"/>`;
@@ -225,12 +225,12 @@ function strada(){const s0=S,d0=dove,sb0=sabbia,g0=gradini(),goal=Object.entries
 function prossima(){if(serveClessidra())return'clessidra';return strada()||'rifai'}
 const fraseGuida=m=>m==='clessidra'?'x-clessidra':m==='avanti'?'q-destra':m==='indietro'?'q-sinistra':m==='terreno'?(sabbia?'q-asfalto':'q-sabbia'):'q-'+m;
 let detta=null,passo=0;
-function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(racconto||vinto())return;const m=prossima();
+function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(racconto||avviso||vinto())return;const m=prossima();
  $('basso').querySelector(m==='clessidra'?'#clessidra':`[data-m=${m}]`)?.classList.add('luce')}
 /* aspetta che la frase di adesso finisca, poi dice il tasto; non ripete finché il tasto è lo stesso */
 async function guida(){const mio=giro,io=++passo;
  do{await attesa(250);if(mio!==giro||io!==passo)return}while(voce&&!voce.paused&&!voce.ended);
- if(bloccato||racconto||vinto())return;accendi();const m=prossima(),id=fraseGuida(m);if(m===detta&&m!=='rifai')return;detta=m;
+ if(bloccato||racconto||avviso||vinto())return;accendi();const m=prossima(),id=fraseGuida(m);if(m===detta&&m!=='rifai')return;detta=m;
  if(m==='rifai'){bloccato=true;await dici(id);if(mio!==giro)return;return gioca()}
  dici(id)}
 /* ---- un tocco ---- */
@@ -248,10 +248,10 @@ async function protesta(id,grado){const frasi=ESTREMI[id],fr=id==='temporale'?fr
  if(perche)ids.push([perche[0],'no'],[perche[1],'si']);
  if(id==='acqua-salata')ids.splice(1,0,['x-p-mare','no']);
  if(id==='pozzo-secco'||id==='acqua-salata')ids.push(['x-ricarica']);
- racconto=perche?io:0;clessidraVisibile();
- if(racconto)$('basso').querySelectorAll('.btn.luce:not(#clessidra)').forEach(b=>b.classList.remove('luce'));
+ racconto=perche?io:0;avviso=perche?0:io;clessidraVisibile();
+ $('basso').querySelectorAll('.btn.luce:not(#clessidra)').forEach(b=>b.classList.remove('luce'));
  const intero=await frasiIntere(ids,mio);
- if(racconto===io){racconto=0;clessidraVisibile()}
+ if(avviso===io)avviso=0;if(racconto===io){racconto=0;clessidraVisibile()}
  if(intero&&io===racconti&&mio===giro&&!bloccato){detta=null;guida()}}
 function suonoEstremo(id){if(id==='temporale'){ef('tuono',.6);ef('alluvione',.4)}else if(['alluvione','fiume-esce','asfalto'].includes(id))ef('alluvione',.45);else if(id==='siccita')ef('sole',.7);else if(id==='frana')ef('terreno',.8);else if(id==='valanga')ef('neve',.8);else ef('pozzo',.6)}
 async function vintoOra(mio){bloccato=true;festa();await dici('ok','si');if(mio!==giro)return;fineLivello(mio)}
@@ -278,7 +278,7 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}else guida()};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
-function gioca(){giro++;racconto=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
+function gioca(){giro++;racconto=0;avviso=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
  detta=null;if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase);guida()}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
 async function tutorial(mio){bloccato=true;const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce')};
