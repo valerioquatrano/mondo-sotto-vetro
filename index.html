@@ -41,12 +41,14 @@ body:has(#scena:not([hidden])) :is(#basso,#posti,#avanzamento){visibility:hidden
 .fiocca{animation:fiocca 1.4s linear infinite}@keyframes fiocca{to{transform:translateY(80px)}}
 .via{animation:via 1.5s linear infinite}@keyframes via{to{transform:translateY(-330px)}}
 .parla .bocca{animation:bocca .22s infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes bocca{from{transform:scaleY(.5)}to{transform:scaleY(1.7)}}
+#mare{position:fixed;left:50%;top:150px;transform:translateX(-50%);background:#fff;border:4px solid #2C2C2C;border-radius:20px;overflow:hidden;pointer-events:none;z-index:2}#mare[hidden]{display:none}#mare svg{display:block;width:100%}
+body:has(#mare:not([hidden])) #posti{visibility:hidden}
 #buffo{position:fixed;bottom:-4px;width:130px;height:190px;pointer-events:none;z-index:1}
 </style>
 <div id="c"></div><div id="posti"></div>
 <div id="avanzamento"></div>
 <button class="tasto" id="muto" aria-label="Voce e suoni"></button><button class="tasto" id="stop" aria-label="Stop"><svg viewBox="0 0 48 48" width="40" height="40"><rect x="12" y="12" width="24" height="24" rx="4" fill="#d21f26"/></svg></button>
-<div id="basso"></div><div id="scena" hidden></div><div id="frase"></div>
+<div id="basso"></div><div id="scena" hidden></div><div id="mare" hidden></div><div id="frase"></div>
 <div id="velo"><button id="via" class="luce">▶ Gioca</button></div>
 <script>
 const K='#2C2C2C',$=id=>document.getElementById(id),F=$('frase'),V=$('velo'),SC=$('scena');
@@ -71,6 +73,7 @@ const FRASI={
  'x-asfalto':'La strada è un fiume! Metti sabbia!','x-pozzo':'Il pozzo è vuoto! Abbiamo sete!','x-salata':'L\'acqua del pozzo è salata!',
  'x-incendio':'Il bosco brucia! Non piove più!','x-ricade':'Tutto il vapore ricade come pioggia.',
  'x-ricarica':'Metti la sabbia e fai piovere.',
+ 'x-p-mare':'Togli acqua dolce: il mare avanza sotto terra.',
  'x-p-siccita':'Senza pioggia le piante muoiono di sete.','x-e-siccita':'Se non piove, non buttare acqua.',
  'x-p-incendio':'Il fuoco distrugge il bosco e le case.','x-e-incendio':'Nel bosco non accendere mai fuochi.',
  'x-p-temporale':'I fulmini sono molto pericolosi.','x-e-temporale':'Senti il tuono? Resta in casa.',
@@ -101,6 +104,22 @@ function suonaMusica(){if(!musica){musica=new Audio('suoni/musica.mp3');musica.l
 const piano=k=>{musica&&(musica.volume=.045*k);mare&&(mare.volume=.03*k);rogo&&(rogo.volume=.07*k)};
 function sottofondo(si){for(const a of[musica,mare,rogo])a&&(si&&!muto&&(a!==rogo||arde)?a.play().catch(()=>{}):a.pause())}
 let molla=()=>{},racconto=0,racconti=0; /* racconto: quello che si sta dicendo su un guaio */
+/* il mare entra nel pozzo: prima e dopo aver tirato su troppa acqua (mentre si racconta l'acqua salata) */
+function disegnoMare(si){const M=$('mare');if(!si){M.hidden=true;return}
+ const muovi=(attr,a,b)=>`<animate attributeName="${attr}" from="${a}" to="${b}" begin="0.6s" dur="2.6s" fill="freeze"/>`;
+ const testa='M0 110H150L175 122';
+ M.innerHTML=`<svg viewBox="0 -44 660 484"><rect y="-44" width="660" height="484" fill="#eef8ff"/><path d="M0 110H150L175 110L290 72H660V440H0Z" fill="#d9b98a"/>
+ <path fill="#9fd4ff" d="${testa}H660V400H360Z">${muovi('d',testa+'H660V400H360Z','M0 110H150L175 122L660 150V400H572Z')}</path>
+ <path fill="#2b7fb8" d="M0 110H175L360 400H0Z">${muovi('d','M0 110H175L360 400H0Z','M0 110H175L572 400H0Z')}</path>
+ <path d="M10 102q12-14 24 0t24 0t24 0t24 0t24 0t24 0" fill="none" stroke="#2b7fb8" stroke-width="8" stroke-linecap="round"/>
+ <g fill="#fff">${[[30,150],[80,200],[40,260],[130,250],[90,330],[190,360],[50,370],[150,180],[230,320],[120,385]].map(([x,y])=>`<rect x="${x}" y="${y}" width="9" height="9" transform="rotate(45 ${x} ${y})"/>`).join('')}</g>
+ <path d="M0 400H660V440H0Z" fill="#8c8794"/><path d="M0 110H175L290 72" fill="none" stroke="#2C2C2C" stroke-width="4"/><path d="M290 72H660" stroke="#2e8b46" stroke-width="9"/>
+ <rect x="488" y="62" width="26" height="320" fill="#fff" stroke="#2C2C2C" stroke-width="4"/>
+ <rect x="490" y="96" width="22" height="284" fill="#9fd4ff">${muovi('fill','#9fd4ff','#2b7fb8')}${muovi('y',96,140)}${muovi('height',284,240)}</rect>
+ <path d="M472 40h58v32h-58z" fill="#9a948c" stroke="#2C2C2C" stroke-width="4"/>
+ <path d="M558 72V36H624V72Z" fill="#F3E3C3" stroke="#2C2C2C" stroke-width="4"/><path d="M550 38L591 8L632 38Z" fill="#d94b34" stroke="#2C2C2C" stroke-width="4"/>
+ <path class="vola" d="M501 30V-18M481 2L501 -22L521 2" fill="none" stroke="#CC1BA8" stroke-width="16" stroke-linecap="round"/>
+ <g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0"><path d="M120 300h80l-20 -16M200 300l-20 16M230 355h80l-20 -16M310 355l-20 16"/>${muovi('opacity',0,1)}</g><g fill="#fff" opacity="0">${[[495,190],[501,250],[494,310],[500,355],[400,370],[245,392],[215,240]].map(([x,y])=>`<rect x="${x}" y="${y}" width="9" height="9" transform="rotate(45 ${x} ${y})"/>`).join('')}<animate attributeName="opacity" from="0" to="1" begin="2.4s" dur=".8s" fill="freeze"/></g></svg>`;M.style.width=Math.min(560,innerWidth*.92,($('basso').offsetTop-164)*1.33)+'px';M.hidden=false}
 function dici(id,tipo){molla();F.textContent=FRASI[id];F.className=tipo||'';if(voce){voce.pause();voce=null}zittaBuffo();
  if(muto)return attesa(1600);
  return new Promise(ok=>{const a=new Audio('voci/acq-'+id+'.mp3');voce=a;piano(.15);a.onpause=()=>piano(1);a.onended=()=>{piano(1);ok()};a.onerror=()=>attesa(1800).then(ok);a.play().catch(()=>attesa(1800).then(ok))})}
@@ -180,14 +199,15 @@ let finoEvento=null,esondato=false;
 function succede(id){clearTimeout(finoEvento);evento=id;finoEvento=setTimeout(()=>{evento=null;bloccato||ridisegna()},11000)}
 /* gli abitanti protestano e si spiega il guaio (cosa succede, perché è un pericolo, come si evita), poi compare la clessidra.
    Toccare altri tasti non ferma il racconto; un'altra frase sì. */
-async function frasiIntere(ids,mio){for(const [id,tipo] of ids){const fine=dici(id,tipo).then(()=>true),rotto=new Promise(ok=>molla=()=>ok(false));
- if(!await Promise.race([fine,rotto])||mio!==giro||bloccato)return false}return true}
+async function frasiIntere(ids,mio){for(const [id,tipo] of ids){if(id==='x-p-mare')disegnoMare(true);if(id==='x-e-salata')disegnoMare(false);const fine=dici(id,tipo).then(()=>true),rotto=new Promise(ok=>molla=()=>ok(false));
+ if(!await Promise.race([fine,rotto])||mio!==giro||bloccato){disegnoMare(false);return false}}disegnoMare(false);return true}
 const clessidraVisibile=()=>{const c=$('clessidra');c&&(c.hidden=!!racconto)};
 async function protesta(id,grado){const frasi=ESTREMI[id],fr=id==='temporale'?frasi[0]:frasi[Math.min(frasi.length-1,Math.max(0,grado-1))],mio=giro,perche=SPIEGA[fr];
  if(!perche&&racconto)return; /* un avviso non interrompe la spiegazione di un guaio */
  const io=++racconti,ids=[[fr,'no']];
  if(id==='temporale')ids.push(['x-ricade']);
  if(perche)ids.push([perche[0],'no'],[perche[1],'si']);
+ if(id==='acqua-salata')ids.splice(1,0,['x-p-mare','no']);
  if(id==='pozzo-secco'||id==='acqua-salata')ids.push(['x-ricarica']);
  racconto=perche?io:0;clessidraVisibile();
  const intero=await frasiIntere(ids,mio);
@@ -219,7 +239,7 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
-function gioca(){giro++;racconto=0;molla();SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
+function gioca(){giro++;racconto=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
  if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase)}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
 async function tutorial(mio){bloccato=true;const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce')};
