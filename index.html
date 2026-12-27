@@ -224,8 +224,8 @@ function strada(){const s0=S,d0=dove,sb0=sabbia,g0=gradini(),goal=Object.entries
  S=s0;dove=d0;sabbia=sb0;return trovata}
 function prossima(){if(serveClessidra())return'clessidra';return strada()||'rifai'}
 const fraseGuida=m=>m==='clessidra'?'x-clessidra':m==='avanti'?'q-destra':m==='indietro'?'q-sinistra':m==='terreno'?(sabbia?'q-asfalto':'q-sabbia'):'q-'+m;
-let detta=null,passo=0;
-function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(racconto||avviso||vinto())return;const m=prossima();
+let detta=null,passo=0,scena=false;
+function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(scena||racconto||avviso||vinto())return;const m=prossima(); /* scena iniziale: durante la scena il tasto non si accende da solo */
  $('basso').querySelector(m==='clessidra'?'#clessidra':`[data-m=${m}]`)?.classList.add('luce')}
 /* aspetta che la frase di adesso finisca, poi dice il tasto; non ripete finché il tasto è lo stesso */
 async function guida(){const mio=giro,io=++passo;
@@ -278,13 +278,13 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}else guida()};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
-function gioca(){giro++;racconto=0;avviso=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
+function gioca(){scena=false; /* durante la scena il tasto resta spento solo lì */giro++;racconto=0;avviso=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
  detta=null;if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase);guida()}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
-async function tutorial(mio){bloccato=true;const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce')};
- $('basso').querySelector('[data-m=sole]').classList.add('luce');mondo.sole();await dici('t1');if(mio!==giro)return;mondo.sole();
+async function tutorial(mio){bloccato=scena=true;$('basso').querySelector('[data-m=sole]').classList.remove('luce'); /* durante la scena il tasto è spento */const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce');setTimeout(()=>{if(scena)b.classList.remove('luce')},350)};/* durante la scena il tasto si accende solo mentre la scena lo preme */
+ mondo.sole();await dici('t1');if(mio!==giro)return;mondo.sole();
  const v=dici('t2');for(let i=0;i<3;i++){await attesa(650);if(mio!==giro)return;tocca()}await v;if(mio!==giro)return;
- await dici('t3');if(mio!==giro)return;await attesa(500);nuovoStato();ridisegna();$('basso').querySelector('[data-m=sole]').classList.add('luce');bloccato=false;detta='sole';dici('t4')}
+ await dici('t3');if(mio!==giro)return;await attesa(500);scena=false;nuovoStato();ridisegna();$('basso').querySelector('[data-m=sole]').classList.add('luce');bloccato=false;detta='sole';dici('t4')}
 /* ---- la lente: fine di ogni giorno ---- */
 const mol=(x,y,a,cl='mol',d=0)=>`<g class="${cl}" style="animation-delay:${d}s">${[-52,52].map(q=>`<circle cx="${x+22*Math.cos((a+q)*Math.PI/180)}" cy="${y+22*Math.sin((a+q)*Math.PI/180)}" r="11" fill="#fff" stroke="${K}" stroke-width="3"/>`).join('')}<circle cx="${x}" cy="${y}" r="18" fill="#E0433A" stroke="${K}" stroke-width="3"/></g>`;
 const P=[[385,185],[480,160],[575,190],[350,265],[445,250],[540,270],[630,240],[385,350],[480,345],[575,365],[640,325],[475,425]];
