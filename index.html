@@ -224,8 +224,8 @@ function strada(){const s0=S,d0=dove,sb0=sabbia,g0=gradini(),goal=Object.entries
  S=s0;dove=d0;sabbia=sb0;return trovata}
 function prossima(){if(serveClessidra())return'clessidra';return strada()||'rifai'}
 const fraseGuida=m=>m==='clessidra'?'x-clessidra':m==='avanti'?'q-destra':m==='indietro'?'q-sinistra':m==='terreno'?(sabbia?'q-asfalto':'q-sabbia'):'q-'+m;
-let detta=null,passo=0,scena=false;
-function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(scena||racconto||avviso||vinto())return;const m=prossima(); /* scena iniziale: durante la scena il tasto non si accende da solo */
+let detta=null,passo=0,scena=false,strAllagata=false; /* strada allagata: Sabbia accesa subito */
+function accendi(){$('basso').querySelectorAll('.btn.luce').forEach(b=>b.classList.remove('luce'));if(strAllagata&&!sabbia){$('basso').querySelector('[data-m=terreno]')?.classList.add('luce');return} /* strada allagata: Sabbia accesa mentre si spiega */if(scena||racconto||avviso||vinto())return;const m=prossima(); /* scena iniziale: durante la scena il tasto non si accende da solo */
  $('basso').querySelector(m==='clessidra'?'#clessidra':`[data-m=${m}]`)?.classList.add('luce')}
 /* aspetta che la frase di adesso finisca, poi dice il tasto; non ripete finché il tasto è lo stesso */
 async function guida(){const mio=giro,io=++passo;
@@ -243,15 +243,15 @@ async function frasiIntere(ids,mio){for(const [id,tipo] of ids){if(id==='x-p-mar
 const clessidraVisibile=()=>{const c=$('clessidra');c&&(c.hidden=!!racconto)};
 async function protesta(id,grado){const frasi=ESTREMI[id],fr=id==='temporale'?frasi[0]:frasi[Math.min(frasi.length-1,Math.max(0,grado-1))],mio=giro,perche=SPIEGA[fr];
  if(!perche&&racconto)return; /* un avviso non interrompe la spiegazione di un guaio */
- const io=++racconti,ids=[[fr,'no']];
+ const io=++racconti,ids=[[fr,'no']];strAllagata=id==='asfalto'; /* strada allagata: Sabbia accesa */
  if(id==='temporale')ids.push(['x-ricade']);
  if(perche)ids.push([perche[0],'no'],[perche[1],'si']);
  if(id==='acqua-salata')ids.splice(1,0,['x-p-mare','no']);
  if(id==='pozzo-secco'||id==='acqua-salata')ids.push(['x-ricarica']);
  racconto=perche?io:0;avviso=perche?0:io;clessidraVisibile();
- $('basso').querySelectorAll('.btn.luce:not(#clessidra)').forEach(b=>b.classList.remove('luce'));
+ $('basso').querySelectorAll('.btn.luce:not(#clessidra)').forEach(b=>b.classList.remove('luce'));if(strAllagata)accendi(); /* strada allagata: Sabbia accesa */
  const intero=await frasiIntere(ids,mio);
- if(avviso===io)avviso=0;if(racconto===io){racconto=0;clessidraVisibile()}
+ if(avviso===io)avviso=0;if(racconto===io){racconto=0;strAllagata=false; /* strada allagata: Sabbia accesa fino a fine spiegazione */clessidraVisibile()}
  if(intero&&io===racconti&&mio===giro&&!bloccato){detta=null;guida()}}
 function suonoEstremo(id){if(id==='temporale'){ef('tuono',.6);ef('alluvione',.4)}else if(['alluvione','fiume-esce','asfalto'].includes(id))ef('alluvione',.45);else if(id==='siccita')ef('sole',.7);else if(id==='frana')ef('terreno',.8);else if(id==='valanga')ef('neve',.8);else ef('pozzo',.6)}
 async function vintoOra(mio){bloccato=true;festa();await dici('ok','si');if(mio!==giro)return;fineLivello(mio)}
@@ -278,7 +278,7 @@ $('basso').onclick=async e=>{const b=e.target.closest('.btn');if(!b||b.disabled|
  if(nuovo){suonoEstremo(nuovo);protesta(nuovo,grado)}else guida()};
 async function fineLivello(mio){const g=giornoDi(liv);if(liv%5===4){if(!await lezione(g+1,mio))return}liv++;salva();if(liv>=N)return finale();gioca()}
 const salva=()=>localStorage.setItem('acqua-liv',liv);
-function gioca(){scena=false; /* durante la scena il tasto resta spento solo lì */giro++;racconto=0;avviso=0;molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
+function gioca(){scena=false; /* durante la scena il tasto resta spento solo lì */giro++;racconto=0;avviso=0;strAllagata=false; /* strada allagata: Sabbia accesa */molla();disegnoMare(false);SC.hidden=true;clearTimeout(finoEvento);esondato=false;nuovoStato();quanti();ridisegna();buffo();bloccato=false;
  detta=null;if(liv===0&&!gioca.visto){gioca.visto=1;return tutorial(giro)}dici(livello().frase);guida()}
 /* ---- tutorial: lo fa la scena, poi tocca a te (una volta sola) ---- */
 async function tutorial(mio){bloccato=scena=true;$('basso').querySelector('[data-m=sole]').classList.remove('luce'); /* durante la scena il tasto è spento */const tocca=()=>{const r=mossa('sole');S=r.s;SUONI.sole();mondo.sole();ridisegna();const b=$('basso').querySelector('[data-m=sole]');b.classList.add('luce');setTimeout(()=>{if(scena)b.classList.remove('luce')},350)};/* durante la scena il tasto si accende solo mentre la scena lo preme */
